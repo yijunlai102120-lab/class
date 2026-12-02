@@ -51,7 +51,8 @@ window.SITE_CONFIG = {
     { file: "moon-find.html",         title: "中秋找一找",         cat: "festival", emoji: "🌕", levels: ["中度", "重度"] },
     { file: "thanks-teacher.html",    title: "謝謝老師",           cat: "festival", emoji: "💐", levels: ["中度", "重度"] },
     { file: "moon-puzzle.html",       title: "中秋拼月",           cat: "puzzle",   emoji: "🥮", levels: ["輕度", "普通"] },
-    { file: "apple-puzzle.html",      title: "蘋果拼圖",           cat: "puzzle",   emoji: "🍎", levels: ["中度", "重度"] }
+    { file: "apple-puzzle.html",      title: "蘋果拼圖",           cat: "puzzle",   emoji: "🍎", levels: ["中度", "重度"] },
+    { file: "puzzle-maker.html",      title: "自訂拼圖",           cat: "puzzle",   emoji: "🧩", levels: ["全部"] }
   ],
 
   // ⑥ 老師自己用的工具（只出現在老師後台）
