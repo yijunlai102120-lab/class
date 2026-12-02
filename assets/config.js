@@ -58,6 +58,7 @@ window.SITE_CONFIG = {
   tools: [
     { file: "tools/gacha.html",             title: "扭蛋題目機",       emoji: "🎰" },
     { file: "tools/health-confirm.html",    title: "健康中心 確認頁",  emoji: "✅" },
-    { file: "tools/opposites-confirm.html", title: "比較相反詞 確認頁", emoji: "✅" }
+    { file: "tools/opposites-confirm.html", title: "比較相反詞 確認頁", emoji: "✅" },
+    { file: "tools/more-less-guide.html",   title: "多和少 遊戲玩法庫", emoji: "📘" }
   ]
 };
