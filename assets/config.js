@@ -60,6 +60,7 @@ window.SITE_CONFIG = {
     { file: "tools/health-confirm.html",    title: "健康中心 確認頁",  emoji: "✅" },
     { file: "tools/opposites-confirm.html", title: "比較相反詞 確認頁", emoji: "✅" },
     { file: "tools/more-less-guide.html",   title: "多和少 遊戲玩法庫", emoji: "📘" },
-    { file: "tools/timer.html",             title: "倒數計時器",       emoji: "⏳" }
+    { file: "tools/timer.html",             title: "倒數計時器",       emoji: "⏳" },
+    { file: "tools/spin-quiz.html",         title: "轉轉樂問答（10格轉盤）", emoji: "🎡" }
   ]
 };
