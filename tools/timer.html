@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>引信倒數計時器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫暖、好懂、給國小特教班的課堂工具
+   IDEA: 教室白板上的計時器——一個大大的視覺時鐘，旁邊是老師的設定抽屜
+   PICTURE: 炸彈／沙漏／蠟燭／水位／賽車，佔滿左側
+   COLOUR+TYPE: 奶油黃底、深藍粗框、橘紅主按鈕；Noto Sans TC
+   LAYOUT: 寬螢幕左計時右設定；窄螢幕先計時再設定；大字模式只留計時 */
+:root{color-scheme:light;--bg:#ffdf8a;--ink:#24264a;--card:#fff6d8;--pri:#ff5a36;--ok:#2ea44f;--ah:300px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;transition:background .6s}
+body.warn{background:#ffc79a}
+body.danger{background:#ffab95;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{background:#ff9a80}}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;margin:0 auto;padding:12px 16px 0}
+.top h1{font-size:24px;margin:0;font-weight:900}
+.app{max-width:1180px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:start}.stage{position:sticky;top:12px}}
+.stage{background:rgba(255,255,255,.28);border:3px solid var(--ink);border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.artwrap{position:relative;width:100%;display:flex;justify-content:center}
+.art{height:min(44vh,440px,calc((100vw - 64px)*1.06));aspect-ratio:300/320;max-width:100%}
+.art svg{width:100%;height:100%;display:block;overflow:visible}
+.art.race{height:auto;aspect-ratio:auto;width:min(100%,560px)}
+.time{font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(48px,9vh,92px);line-height:1;letter-spacing:1px;-webkit-text-stroke:0;text-shadow:0 3px 0 #fff,0 -3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff}
+.time.inbomb{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);color:#fff;text-shadow:none;font-size:calc(var(--ah)*.17);pointer-events:none}
+.grid{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.grid i{width:clamp(22px,4vh,40px);height:clamp(22px,4vh,40px);border:3px solid var(--ink);border-radius:8px;background:#fff;transition:background .4s}
+.grid i.f{background:#3d97f0}
+body.gentle .grid i.f{background:#7cc79a}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{border:3px solid var(--ink);border-radius:999px;padding:4px 12px;background:#fff;font-weight:700;opacity:.55}
+.chip.d{opacity:1;color:#fff}
+.barwrap{width:min(100%,520px);display:flex;align-items:center;gap:8px}
+.bar{flex:1;height:26px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+#fill{height:100%;width:100%;background:#27d127;transition:width .25s linear,background .6s}
+#barLabel{font-weight:900;min-width:4.5em;white-space:nowrap}
+#msg{margin:0;min-height:1.5em;text-align:center;font-weight:700}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,520px)}
+.btn{border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink);min-height:46px;padding:6px 12px;font-size:17px;font-weight:700;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #3d97f0;outline-offset:2px}
+.btn.on,.btn[aria-pressed=true]{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none;filter:grayscale(.7)}
+.btn.primary{background:var(--pri);color:#fff;font-size:20px;min-height:56px}
+.btn.early{width:min(100%,520px);background:#7fcf6a;font-size:19px;min-height:52px}
+.pbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:min(100%,560px)}
+.pbtns .btn{color:#fff;min-height:58px;font-size:18px;line-height:1.2}
+.pbtns small{display:block;font-size:13px;opacity:.85}
+.board{width:min(100%,520px);font-weight:700}
+.board ol{margin:4px 0;padding-left:1.4em}
+.keys{font-size:13px;margin:0;opacity:.75;text-align:center}
+.bigtools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;font-size:clamp(24px,4.2vh,44px);font-weight:900;white-space:nowrap;text-shadow:0 3px 0 #fff,0 -3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff;pointer-events:none;z-index:5;transition:opacity .3s,transform .3s}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.boom{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:4}
+.boom.on{display:flex;animation:boom .7s ease-out}
+.boom svg{width:min(100%,var(--ah));height:var(--ah)}
+@keyframes boom{0%{transform:scale(.2);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.art.blown #bombG{transform-origin:150px 205px;animation:shrink .35s forwards}
+@keyframes shrink{to{transform:scale(0);opacity:0}}
+.flash{position:fixed;inset:0;background:#fff;pointer-events:none;opacity:0;z-index:30}
+.flash.on{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .35s ease-in-out infinite alternate}
+@keyframes flick{to{transform:scale(1.12,.9) rotate(3deg)}}
+.wave{animation:wv 2.6s linear infinite}
+@keyframes wv{to{transform:translateX(150px)}}
+.smoke{animation:smoke 2.5s ease-out forwards}
+@keyframes smoke{0%{opacity:.8;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+/* 設定區 */
+.settings{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:12px 14px}
+.card>summary{font-weight:900;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.card>summary::after{content:"▾";font-size:14px}
+.card:not([open])>summary::after{content:"▸"}
+.card>summary::-webkit-details-marker{display:none}
+.card h3{font-size:15px;margin:12px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+.seg .btn{font-size:15px;padding:4px 6px}
+.seg .btn b{display:block;font-size:22px;line-height:1.1}
+.num{width:76px;height:46px;border:3px solid var(--ink);border-radius:12px;text-align:center;font-size:20px;font-weight:700;background:#fff}
+input[type=text],input[type=url],select,textarea{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px;font-size:16px;width:100%}
+textarea{min-height:96px;resize:vertical}
+input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:13px;opacity:.8;margin:6px 0 0}
+.sw{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.sw input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--ink)}
+.sw b{display:block}
+.sw span{font-size:13px;opacity:.8}
+.names{display:grid;gap:8px;margin-top:8px}
+.names label{display:flex;gap:8px;align-items:center;font-weight:700}
+.names .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);flex:none}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;border-bottom:2px solid rgba(36,38,74,.15);text-align:left;vertical-align:middle}
+.stars{letter-spacing:1px}
+tr.full td{background:#fff0b8}
+.mini{min-height:36px;font-size:14px;padding:2px 10px;box-shadow:0 3px 0 var(--ink)}
+pre{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;white-space:pre}
+.status{font-size:13px;font-weight:700;margin-top:6px;min-height:1.2em}
+/* 下一步 */
+.nextov{position:fixed;inset:0;background:rgba(36,38,74,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.nextov[hidden]{display:none}
+.nextcard{background:#fff;border:4px solid var(--ink);border-radius:28px;padding:28px 32px;text-align:center;max-width:640px;width:100%;box-shadow:0 8px 0 var(--ink)}
+#nextIcon{font-size:clamp(90px,20vh,180px);line-height:1.1}
+.nextsub{font-size:20px;font-weight:700;opacity:.7}
+#nextText{font-size:clamp(34px,7vh,64px);font-weight:900;margin:4px 0 18px;line-height:1.2}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+#confetti span{position:absolute;top:-60px;font-size:30px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
+/* 大字模式 */
+body.big .settings,body.big .top,body.big .keys{display:none}
+body.big .app{grid-template-columns:1fr;max-width:none;padding:10px}
+body.big .stage{position:static;border:none;background:none;min-height:calc(100vh - 20px);justify-content:center}
+body.big .art{height:min(64vh,calc((100vw - 40px)*1.06))}
+body.big .art.race{width:min(100%,1000px,calc(40vh * 360 / var(--rh,132)))}
+body.big .time:not(.inbomb){font-size:clamp(80px,15vh,200px)}
+body.big .ctrl,body.big .barwrap,body.big .btn.early,body.big .pbtns{width:min(100%,760px)}
+#bigExit{display:none}
+body.big #bigExit{display:inline-block}
+body.big #bigBtn2{display:none}
+@media(prefers-reduced-motion:reduce){body.danger,.flame,.wave,.boom.on,.art.blown #bombG,.flash.on{animation:none}.art.blown #bombG{opacity:0}#confetti{display:none}.banner{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>倒數計時器</h1>
+  <button class="btn" id="bigBtn" type="button">⛶ 大字全螢幕</button>
+</header>
+
+<main class="app">
+  <section class="stage" aria-label="計時器">
+    <div class="artwrap" id="artWrap">
+      <div class="art" id="art"></div>
+      <div class="boom" id="boom" aria-hidden="true"></div>
+      <div class="banner" id="banner" role="status"></div>
+    </div>
+    <div class="time" id="time">05:00</div>
+    <div class="grid" id="grid" aria-hidden="true"></div>
+    <div class="chips" id="chips"></div>
+    <div class="barwrap"><div class="bar" aria-hidden="true"><div id="fill"></div></div><span id="barLabel"></span></div>
+    <p id="msg" aria-live="polite">設定好時間，按「開始」</p>
+    <div class="ctrl">
+      <button class="btn primary" id="go" type="button">開始</button>
+      <button class="btn" id="reset" type="button">重設</button>
+    </div>
+    <button class="btn early" id="early" type="button" disabled>🏁 提前完成</button>
+    <div class="pbtns" id="pbtns"></div>
+    <div class="board" id="board"></div>
+    <div class="bigtools">
+      <button class="btn mini" id="gentleQuick" type="button" aria-pressed="false">🌙 溫和模式</button>
+      <button class="btn mini" id="bigBtn2" type="button">⛶ 大字全螢幕</button>
+      <button class="btn mini" id="bigExit" type="button">離開大字模式</button>
+    </div>
+    <p class="keys">鍵盤：空白鍵＝開始／暫停　1～6＝玩家完成　F＝大字模式　Esc＝離開</p>
+  </section>
+
+  <section class="settings" aria-label="設定">
+    <details class="card" open>
+      <summary>模式與主題</summary>
+      <div class="seg" style="margin-top:8px">
+        <button class="btn" type="button" data-mode="solo" data-lock><b>🧍</b>單人</button>
+        <button class="btn" type="button" data-mode="race" data-lock><b>🏎️</b>競賽</button>
+        <button class="btn" type="button" data-mode="coop" data-lock><b>🤝</b>合作</button>
+      </div>
+      <div id="styleBox">
+        <h3>視覺主題</h3>
+        <div class="seg">
+          <button class="btn" type="button" data-style="bomb" data-lock><b>💣</b>引信炸彈</button>
+          <button class="btn" type="button" data-style="hourglass" data-lock><b>⏳</b>沙漏</button>
+          <button class="btn" type="button" data-style="candle" data-lock><b>🕯️</b>蠟燭</button>
+          <button class="btn" type="button" data-style="water" data-lock><b>🌊</b>水位</button>
+        </div>
+      </div>
+      <p class="hint" id="modeHint"></p>
+    </details>
+
+    <details class="card" open>
+      <summary>倒數時間</summary>
+      <div class="row" style="margin-top:8px">
+        <input class="num" id="m" type="number" inputmode="numeric" min="0" max="999" aria-label="分鐘" data-lock> 分
+        <input class="num" id="s" type="number" inputmode="numeric" min="0" max="59" aria-label="秒" data-lock> 秒
+      </div>
+      <div class="row" style="margin-top:10px" id="presets">
+        <button class="btn mini" type="button" data-p="60" data-lock>1 分</button>
+        <button class="btn mini" type="button" data-p="180" data-lock>3 分</button>
+        <button class="btn mini" type="button" data-p="300" data-lock>5 分</button>
+        <button class="btn mini" type="button" data-p="600" data-lock>10 分</button>
+        <button class="btn mini" type="button" data-p="900" data-lock>15 分</button>
+      </div>
+      <div id="soloBox">
+        <h3>提前完成獎勵：至少提前</h3>
+        <div class="row">
+          <input class="num" id="em" type="number" inputmode="numeric" min="0" max="999" aria-label="提前分鐘" data-lock> 分
+          <input class="num" id="es" type="number" inputmode="numeric" min="0" max="59" aria-label="提前秒" data-lock> 秒
+        </div>
+        <p class="hint" id="earlyHint"></p>
+        <h3>這次是誰？（集星星用）</h3>
+        <select id="cur" data-lock></select>
+      </div>
+      <div id="playersBox">
+        <h3>參加人數</h3>
+        <div class="seg" id="npBtns"></div>
+        <div class="names" id="names"></div>
+        <p class="hint" id="playersHint"></p>
+      </div>
+    </details>
+
+    <details class="card" open>
+      <summary>顯示與聲音</summary>
+      <label class="sw"><input type="checkbox" id="gentle"><div><b>🌙 溫和模式</b><span>關掉滴答聲、紅色閃爍與爆炸；時間到改成柔和鈴聲。倒數中也能隨時切換。</span></div></label>
+      <h3>剩餘時間怎麼顯示</h3>
+      <div class="seg">
+        <button class="btn" type="button" data-disp="num"><b>12</b>數字</button>
+        <button class="btn" type="button" data-disp="grid"><b>▦</b>格子</button>
+        <button class="btn" type="button" data-disp="none"><b>🙈</b>只看圖</button>
+      </div>
+      <p class="hint">「格子」把時間分成 10 格，一格一格消失，適合還不會看時間的學生。</p>
+      <label class="sw"><input type="checkbox" id="tick"><div><b>最後 10 秒滴答聲</b><span>溫和模式下不會響。</span></div></label>
+      <h3>🗣️ 語音預告（台灣華語）</h3>
+      <label class="sw"><input type="checkbox" id="voiceOn"><div><b>開啟語音</b><span>需要瀏覽器有中文語音，第一次請按「試聽語音」確認。</span></div></label>
+      <div class="row" id="voiceOpts">
+        <label class="sw"><input type="checkbox" data-v="m1">還有 1 分鐘</label>
+        <label class="sw"><input type="checkbox" data-v="s30">還有 30 秒</label>
+        <label class="sw"><input type="checkbox" data-v="s10">還有 10 秒</label>
+        <label class="sw"><input type="checkbox" data-v="cd5">最後 5 秒倒數</label>
+        <label class="sw"><input type="checkbox" data-v="end">時間到＋下一步</label>
+        <label class="sw"><input type="checkbox" data-v="names">唸出完成者名字</label>
+      </div>
+      <button class="btn mini" type="button" id="voiceTest">試聽語音</button>
+      <h3>⏰ 時間到音效</h3>
+      <input type="file" id="snd" accept="audio/*" aria-label="選擇時間到音檔">
+      <div class="row" style="margin-top:8px">
+        <button class="btn mini" type="button" id="sndTest">試聽</button>
+        <button class="btn mini" type="button" id="sndReset">恢復預設</button>
+      </div>
+      <p class="hint" id="sndName"></p>
+    </details>
+
+    <details class="card" open>
+      <summary>時間到之後：下一步提示</summary>
+      <p class="hint">時間到（或完成）後，畫面會跳出大圖卡告訴學生接下來要做什麼。</p>
+      <div class="seg" id="nextPresets" style="margin-top:8px"></div>
+      <h3>自訂文字</h3>
+      <input type="text" id="nextTxt" maxlength="30" placeholder="例如：把作業簿放進籃子">
+    </details>
+
+    <details class="card">
+      <summary>⭐ 學生名單與集星星</summary>
+      <h3>學生名單（一行一位）</h3>
+      <textarea id="roster" placeholder="小明&#10;小華&#10;小美"></textarea>
+      <p class="hint">單人「提前完成」、競賽「完成」、合作「全員過關」都會幫名單上的學生加 1 顆星。名字只存在這台電腦的瀏覽器裡。</p>
+      <div class="row" style="margin-top:8px"><span>集滿</span><input class="num" id="goal" type="number" min="1" max="50" aria-label="集滿幾顆"><span>顆星可以兌換獎勵</span></div>
+      <div id="starTable" style="margin-top:10px"></div>
+    </details>
+
+    <details class="card">
+      <summary>📋 計時紀錄</summary>
+      <div id="recs"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn mini" type="button" id="csvCopy">複製成表格</button>
+        <button class="btn mini" type="button" id="csvDl">下載 CSV</button>
+        <button class="btn mini" type="button" id="recClear">清除紀錄</button>
+      </div>
+      <div class="status" id="recStatus"></div>
+      <h3>同步到 Google 試算表（選用）</h3>
+      <input type="url" id="sheet" placeholder="貼上 Apps Script 網頁應用程式網址 https://script.google.com/…">
+      <div class="row" style="margin-top:8px"><button class="btn mini" type="button" id="sheetTest">傳一筆測試</button></div>
+      <div class="status" id="sheetStatus"></div>
+      <details style="margin-top:6px">
+        <summary style="cursor:pointer;font-weight:700">怎麼設定？（Apps Script 程式碼）</summary>
+        <ol class="hint" style="padding-left:1.2em">
+          <li>開一個 Google 試算表 → 擴充功能 → Apps Script。</li>
+          <li>貼上下面的程式碼，按「部署 → 新增部署作業 → 網頁應用程式」，存取權選「所有人」。</li>
+          <li>把產生的網址貼到上面。之後每次計時結束都會自動寫一列到「計時紀錄」工作表。</li>
+          <li>注意：在 Claude 預覽頁面裡會被安全設定擋住，部署到你自己的網址（例如 Cloudflare Workers、GitHub Pages）才會送出。</li>
+        </ol>
+<pre id="gas">function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('計時紀錄') || ss.insertSheet('計時紀錄');
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(['時間', '模式', '學生', '設定秒數', '使用秒數', '結果', '星星']);
+  }
+  sh.appendRow([d.at, d.mode, d.who, d.total, d.used, d.result, d.stars]);
+  return ContentService.createTextOutput('ok');
+}</pre>
+        <button class="btn mini" type="button" id="gasCopy">複製程式碼</button>
+      </details>
+    </details>
+  </section>
+</main>
+
+<div class="nextov" id="nextOv" hidden>
+  <div class="nextcard" role="dialog" aria-label="下一步">
+    <div id="nextIcon"></div>
+    <div class="nextsub">下一步</div>
+    <div id="nextText"></div>
+    <button class="btn primary" id="nextOk" type="button" style="min-width:200px">知道了</button>
+  </div>
+</div>
+<div class="flash" id="flash"></div>
+<div id="confetti" aria-hidden="true"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'fuseTimer2', TITLE = document.title, NS = 'http://www.w3.org/2000/svg';
+const COLORS = ['#e8473a', '#2f7fe0', '#2ea44f', '#e0a000', '#8e5bd6', '#e05aa0'];
+const MEDAL = ['🥇', '🥈', '🥉', '🏅', '🏅', '🏅'];
+const ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const NEXTS = [['', '不用'], ['🧹', '收拾桌子'], ['🚶', '去排隊'], ['🧼', '去洗手'], ['📚', '準備下一節課'], ['🍱', '準備吃飯'], ['🛋️', '休息一下'], ['✏️', '繼續寫作業'], ['🚻', '去上廁所']];
+const RUNMSG = { bomb: '引信燃燒中⋯⋯', hourglass: '沙子流動中⋯⋯', candle: '蠟燭燃燒中⋯⋯', water: '水位正在上升⋯⋯' };
+const DEF = { mode: 'solo', style: 'bomb', m: 5, s: 0, em: 1, es: 0, np: 2, names: ['', '', '', '', '', ''], gentle: false, disp: 'num', tick: true,
+  voiceOn: false, voice: { m1: true, s30: false, s10: true, cd5: false, end: true, names: true }, next: { icon: '', text: '' },
+  roster: [], stars: {}, goal: 5, cur: '', records: [], sheet: '', soundName: '' };
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) { S = Object.assign({}, DEF) }
+S.voice = Object.assign({}, DEF.voice, S.voice || {});
+S.next = Object.assign({}, DEF.next, S.next || {});
+S.names = (Array.isArray(S.names) ? S.names : []).concat(DEF.names).slice(0, 6);
+if (!Array.isArray(S.roster)) S.roster = [];
+if (!Array.isArray(S.records)) S.records = [];
+if (!S.stars || typeof S.stars !== 'object') S.stars = {};
+let soundData = '';
+try { soundData = localStorage.getItem(KEY + 'S') || '' } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 小工具 ---------- */
+const fmt = t => { t = Math.ceil(t - 1e-6); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') };
+const human = t => { t = Math.round(t); const m = Math.floor(t / 60); return (m ? m + ' 分 ' : '') + (t % 60) + ' 秒' };
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getTotal = () => S.m * 60 + S.s;
+const getEarly = () => S.em * 60 + S.es;
+const nm = p => (S.names[p] || '').trim() || ('玩家' + (p + 1));
+const zhNum = n => n <= 10 ? ZH[n] : String(n);
+const isSolo = () => S.mode === 'solo', isRace = () => S.mode === 'race', isCoop = () => S.mode === 'coop';
+
+/* ---------- 聲音 ---------- */
+let ac = null;
+function audioInit() {
+  try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume() } catch (e) {}
+}
+function tone(f, d, type = 'sine', vol = .2, when = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .05);
+}
+const tickS = () => tone(1000, .05, 'square', .06);
+const ding = () => { tone(880, .25, 'sine', .25); tone(1320, .35, 'sine', .18, .12) };
+const rewardS = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .22, i * .12));
+const chime = () => { [659, 523, 659, 523].forEach((f, i) => tone(f, 1.4, 'sine', .22, i * .55)) };
+const alarm = () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 660 : 880, .16, 'square', .14, i * .2 + (i > 2 ? .3 : 0)) };
+let defaultOK = false;
+const defAudio = new Audio('timeup.mp3');
+defAudio.preload = 'auto';
+defAudio.addEventListener('canplaythrough', () => { defaultOK = true; showSnd() }, { once: true });
+defAudio.addEventListener('error', () => { defaultOK = false; showSnd() }, { once: true });
+function playEnd(force) {
+  audioInit();
+  if (S.gentle && !force) return chime();
+  if (soundData) { const a = new Audio(soundData); a.play().catch(alarm); return }
+  if (defaultOK) { try { defAudio.currentTime = 0 } catch (e) {} defAudio.play().catch(alarm); return }
+  alarm();
+}
+function showSnd() {
+  $('sndName').textContent = '目前：' + (soundData ? (S.soundName || '自訂音檔') : defaultOK ? 'timeup.mp3' : '內建電子鈴') + (S.gentle ? '（溫和模式中，時間到會改用柔和鈴聲）' : '');
+}
+
+/* ---------- 語音 ---------- */
+let zhVoice = null;
+const canSpeak = 'speechSynthesis' in window;
+function pickVoice() { if (!canSpeak) return; const v = speechSynthesis.getVoices(); zhVoice = v.find(x => /zh[-_]TW/i.test(x.lang)) || v.find(x => /zh[-_](HK|Hant)/i.test(x.lang)) || v.find(x => /^zh/i.test(x.lang)) || null }
+if (canSpeak) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
+function say(text) {
+  if (!canSpeak || !S.voiceOn) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; u.rate = .95;
+  speechSynthesis.speak(u);
+}
+function voiceEnd(word) {
+  if (!S.voiceOn || !S.voice.end) return;
+  say(word + (S.next.text ? '，下一步，' + S.next.text : ''));
+}
+
+/* ---------- 防休眠 ---------- */
+let wake = null;
+async function keepAwake(on) {
+  try { if (on && 'wakeLock' in navigator && !wake) wake = await navigator.wakeLock.request('screen'); else if (!on && wake) { await wake.release(); wake = null } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'running') { wake = null; keepAwake(true); update() } });
+
+/* ---------- 圖案 ---------- */
+const FUSE = 'M150 100 C150 70 205 84 218 44 C228 14 266 22 264 54';
+const HG = 'M80 30H220V60C220 110 165 140 165 170C165 200 220 230 220 280V310H80V280C80 230 135 200 135 170C135 140 80 110 80 60Z';
+const SPARK = '<g id="spark"><path class="flame" d="M0 -26C9 -14 13 -6 10 2C8 9 3 12 0 12C-3 12-8 9-10 2C-13-6-9-14 0-26Z" fill="#ff7a1a" stroke="#c43d00" stroke-width="2"/><path d="M0 -12C4 -6 5 -2 4 2C3 6 1 7 0 7C-1 7-3 6-4 2C-5-2-4-6 0-12Z" fill="#ffe14d"/></g>';
+let fuseLen = 0;
+function artSVG() {
+  if (isRace()) {
+    const n = S.np, H = n * 58 + 16;
+    let lanes = '';
+    for (let i = 0; i < n; i++) {
+      const y = 8 + i * 58;
+      lanes += `<rect x="8" y="${y}" width="344" height="54" rx="8" fill="#6b6f86"/><line x1="20" y1="${y + 27}" x2="322" y2="${y + 27}" stroke="#fff" stroke-width="3" stroke-dasharray="12 10" opacity=".7"/>
+      <g id="car${i}" transform="translate(16 ${y + 8})"><path d="M4 26 Q4 14 16 12 L24 2 Q28 0 40 0 L48 2 Q52 4 56 12 L62 14 Q70 16 70 26 Z" fill="${COLORS[i]}" stroke="#24264a" stroke-width="3"/><circle cx="18" cy="30" r="7" fill="#24264a"/><circle cx="54" cy="30" r="7" fill="#24264a"/><circle cx="36" cy="17" r="10" fill="#fff" stroke="#24264a" stroke-width="2.5"/><text x="36" y="22" text-anchor="middle" font-size="14" font-weight="900" fill="#24264a">${i + 1}</text><text id="medal${i}" x="36" y="-4" text-anchor="middle" font-size="18"></text></g>`;
+    }
+    let chk = '';
+    for (let r = 0; 4 + r * 8 + 8 <= H - 4; r++) for (let c = 0; c < 2; c++) if ((r + c) % 2) chk += `<rect x="${330 + c * 8}" y="${4 + r * 8}" width="8" height="8" fill="#24264a"/>`;
+    return `<svg viewBox="0 0 360 ${H}" xmlns="${NS}" role="img" aria-label="賽道"><rect x="2" y="2" width="356" height="${H - 4}" rx="12" fill="#7ccf6a" stroke="#24264a" stroke-width="4"/>${lanes}<rect x="330" y="4" width="16" height="${H - 8}" fill="#fff"/>${chk}</svg>`;
+  }
+  const shadow = '<ellipse cx="150" cy="306" rx="78" ry="10" fill="rgba(0,0,0,.12)"/>';
+  switch (S.style) {
+    case 'hourglass':
+      return `<svg viewBox="0 0 300 320" xmlns="${NS}" role="img" aria-label="沙漏">${shadow}<defs><clipPath id="hgc"><path d="${HG}"/></clipPath></defs>
+      <path d="${HG}" fill="#fff3d6"/><g clip-path="url(#hgc)"><rect id="hgTop" x="70" y="40" width="160" height="130" fill="#f0a800"/><rect id="hgStream" x="147" y="170" width="6" height="0" fill="#f0a800"/><rect id="hgBot" x="70" y="310" width="160" height="0" fill="#f0a800"/></g>
+      <path d="${HG}" fill="none" stroke="#24264a" stroke-width="6" stroke-linejoin="round"/><rect x="66" y="16" width="168" height="16" rx="7" fill="#8a5a2b" stroke="#24264a" stroke-width="4"/><rect x="66" y="306" width="168" height="16" rx="7" fill="#8a5a2b" stroke="#24264a" stroke-width="4"/></svg>`;
+    case 'candle':
+      return `<svg viewBox="0 0 300 320" xmlns="${NS}" role="img" aria-label="蠟燭"><ellipse cx="150" cy="302" rx="96" ry="16" fill="#d9c094" stroke="#24264a" stroke-width="4"/>
+      <rect id="cBody" x="113" y="70" width="74" height="230" rx="10" fill="#fff4dc" stroke="#24264a" stroke-width="4"/><path id="cDrip" d="M113 80 h74 v16 q-6 10-12 0 q-8 18-16 0 q-8 12-14 0 q-10 20-18 0 q-6 8-14 0z" fill="#ffe7b8"/>
+      <line id="cWick" x1="150" y1="70" x2="150" y2="56" stroke="#24264a" stroke-width="4" stroke-linecap="round"/>
+      <g id="cFlame"><g transform="scale(1.6)"><path class="flame" d="M0 -26C9 -14 13 -6 10 2C8 9 3 12 0 12C-3 12-8 9-10 2C-13-6-9-14 0-26Z" fill="#ff9a1a" stroke="#c45a00" stroke-width="2"/><path d="M0 -12C4 -6 5 -2 4 2C3 6 1 7 0 7C-1 7-3 6-4 2C-5-2-4-6 0-12Z" fill="#ffe14d"/></g></g>
+      <g id="cSmoke" opacity="0"><circle cx="150" cy="40" r="10" fill="#bbb"/><circle cx="160" cy="24" r="8" fill="#ccc"/><circle cx="146" cy="10" r="6" fill="#ddd"/></g></svg>`;
+    case 'water':
+      return `<svg viewBox="0 0 300 320" xmlns="${NS}" role="img" aria-label="水位">${shadow}<defs><clipPath id="wc"><rect x="78" y="23" width="144" height="279" rx="19"/></clipPath></defs>
+      <rect x="75" y="20" width="150" height="285" rx="22" fill="#eaf5ff"/><g clip-path="url(#wc)"><g id="wl" transform="translate(0 300)"><path class="wave" d="M-300 0 Q-262.5 -10 -225 0 T-150 0 T-75 0 T0 0 T75 0 T150 0 T225 0 T300 0 T375 0 V400 H-300Z" fill="#3d97f0"/></g></g>
+      <g stroke="#24264a" stroke-width="3" opacity=".35"><line x1="200" y1="90" x2="222" y2="90"/><line x1="200" y1="160" x2="222" y2="160"/><line x1="200" y1="230" x2="222" y2="230"/></g>
+      <rect x="75" y="20" width="150" height="285" rx="22" fill="none" stroke="#24264a" stroke-width="6"/></svg>`;
+    default:
+      return `<svg viewBox="0 0 300 320" xmlns="${NS}" role="img" aria-label="引信炸彈"><g id="bombG">${shadow}
+      <path d="${FUSE}" fill="none" stroke="#e7c48c" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".8"/>
+      <path id="fuse" d="${FUSE}" fill="none" stroke="#c98a3c" stroke-width="8" stroke-linecap="round"/>
+      <rect x="127" y="94" width="46" height="28" rx="6" fill="#8f93b8" stroke="#24264a" stroke-width="4"/>
+      <circle cx="150" cy="205" r="95" fill="#26284d" stroke="#15162e" stroke-width="5"/>
+      <ellipse cx="108" cy="150" rx="22" ry="13" fill="rgba(255,255,255,.18)" transform="rotate(-32 108 150)"/>${SPARK}</g></svg>`;
+  }
+}
+function boomSVG() {
+  let pts = [];
+  for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 70 : 140; pts.push((150 + Math.cos(a) * r).toFixed(1) + ',' + (170 + Math.sin(a) * r).toFixed(1)) }
+  let pts2 = pts.map(p => { const [x, y] = p.split(',').map(Number); return (150 + (x - 150) * .62).toFixed(1) + ',' + (170 + (y - 170) * .62).toFixed(1) });
+  return `<svg viewBox="0 0 300 340" xmlns="${NS}"><polygon points="${pts.join(' ')}" fill="#ff5a36" stroke="#24264a" stroke-width="5" stroke-linejoin="round"/><polygon points="${pts2.join(' ')}" fill="#ffd23f"/><text x="150" y="190" text-anchor="middle" font-size="54" font-weight="900" fill="#24264a">時間到!</text></svg>`;
+}
+
+function renderArt() {
+  const a = $('art'), t = $('time');
+  a.className = 'art' + (isRace() ? ' race' : '');
+  a.innerHTML = artSVG();
+  a.style.setProperty('--rh', S.np * 58 + 16);
+  fuseLen = 0;
+  const inBomb = !isRace() && S.style === 'bomb';
+  t.classList.toggle('inbomb', inBomb);
+  if (inBomb) $('artWrap').appendChild(t); else $('artWrap').insertAdjacentElement('afterend', t);
+  $('boom').classList.remove('on');
+  measure();
+  update();
+}
+function measure() { document.documentElement.style.setProperty('--ah', $('art').clientHeight + 'px') }
+new ResizeObserver(measure).observe($('art'));
+
+/* ---------- 計時核心 ---------- */
+let state = 'idle', total = getTotal(), remain = total, endAt = 0, lastSec = -1, order = [], doneSet = [], raf = 0, iv = 0, endTO = 0, starNote = '';
+const calc = () => Math.max(0, (endAt - performance.now()) / 1000);
+// 背景分頁時畫面更新會暫停，所以另外用 Worker 計時，確保時間到一定會響
+let worker = null;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data>0)t=setInterval(()=>postMessage(0),e.data)}'], { type: 'text/javascript' })));
+  worker.onmessage = step;
+  worker.onerror = () => { worker = null; if (state === 'running') runTicker(true) };
+} catch (e) { worker = null }
+function runTicker(on) {
+  if (worker) worker.postMessage(on ? 200 : 0);
+  clearInterval(iv); clearTimeout(endTO); cancelAnimationFrame(raf);
+  if (!on) return;
+  if (!worker) iv = setInterval(step, 200);
+  endTO = setTimeout(step, remain * 1000 + 50);
+  raf = requestAnimationFrame(frame);
+}
+function frame() { if (state !== 'running') return; remain = calc(); update(); raf = requestAnimationFrame(frame) }
+function step() {
+  if (state !== 'running') return;
+  remain = calc();
+  if (document.hidden) update();
+  cues();
+  if (remain <= 0) timeUp();
+}
+function cues() {
+  const sec = Math.ceil(remain - 1e-6);
+  if (sec === lastSec) return;
+  const prev = lastSec; lastSec = sec;
+  document.title = fmt(remain) + ' ⏳ ' + TITLE;
+  if (!S.gentle && S.tick && sec <= 10 && sec > 0) { audioInit(); tickS() }
+  if (S.voiceOn) {
+    const cross = T => prev > T && sec <= T && T - sec < 3 && total > T;
+    if (S.voice.m1 && cross(60)) say('還有一分鐘');
+    if (S.voice.s30 && cross(30)) say('還有三十秒');
+    if (S.voice.s10 && cross(10)) say('還有十秒');
+    if (S.voice.cd5 && sec <= 5 && sec > 0 && prev > sec) say(ZH[sec]);
+  }
+}
+
+function update() {
+  const f = total > 0 ? Math.min(1, remain / total) : 1;
+  const t = $('time');
+  t.textContent = fmt(remain);
+  t.hidden = S.disp !== 'num';
+  const g = $('grid');
+  g.hidden = S.disp !== 'grid';
+  if (S.disp === 'grid') {
+    const filled = state === 'idle' ? 10 : Math.ceil(f * 10 - 1e-9);
+    if (g.children.length !== 10) g.innerHTML = '<i></i>'.repeat(10);
+    [...g.children].forEach((c, i) => c.classList.toggle('f', i < filled));
+  }
+  $('fill').style.width = (f * 100) + '%';
+  $('fill').style.background = S.gentle ? (f > .5 ? '#5cc98a' : f > .2 ? '#f2c94c' : '#f2a65a') : (f > .5 ? '#27d127' : f > .2 ? '#f5b800' : '#ff5a36');
+  $('barLabel').textContent = state === 'running' && f <= .2 && f > 0 ? '快好了！' : '';
+  const run = state === 'running', live = state === 'running' || state === 'paused';
+  document.body.classList.toggle('danger', run && !S.gentle && remain > 0 && remain <= 10);
+  document.body.classList.toggle('warn', run && !S.gentle && remain > 10 && f <= .3);
+  if (isRace()) {
+    for (let i = 0; i < S.np; i++) {
+      const c = $('car' + i); if (!c) continue;
+      const y = 8 + i * 58 + 8;
+      const x = doneSet[i] ? 258 : 16 + (1 - f) * 236;
+      c.setAttribute('transform', `translate(${x.toFixed(1)} ${y})`);
+      const r = order.findIndex(o => o.p === i);
+      $('medal' + i).textContent = r >= 0 ? MEDAL[r] : '';
+    }
+  } else if (S.style === 'bomb') {
+    const fu = $('fuse'); if (!fu) return;
+    if (!fuseLen) fuseLen = fu.getTotalLength();
+    const vis = fuseLen * f;
+    fu.style.strokeDasharray = `${vis} ${fuseLen + 10}`;
+    const p = fu.getPointAtLength(vis), sp = $('spark');
+    sp.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    sp.style.display = state === 'done' || f <= 0 ? 'none' : '';
+  } else if (S.style === 'hourglass') {
+    const ht = f * 128, hb = (1 - f) * 128;
+    $('hgTop').setAttribute('y', 170 - ht); $('hgTop').setAttribute('height', ht);
+    $('hgBot').setAttribute('y', 310 - hb); $('hgBot').setAttribute('height', hb);
+    $('hgStream').setAttribute('height', run && f > 0 ? Math.max(0, 140 - hb) : 0);
+  } else if (S.style === 'candle') {
+    const H = 24 + f * 206, top = 300 - H;
+    $('cBody').setAttribute('y', top); $('cBody').setAttribute('height', H);
+    $('cDrip').setAttribute('transform', `translate(0 ${top - 70})`);
+    $('cDrip').style.display = H > 40 ? '' : 'none';
+    $('cWick').setAttribute('y1', top); $('cWick').setAttribute('y2', top - 14);
+    $('cFlame').setAttribute('transform', `translate(150 ${top - 16})`);
+    $('cFlame').style.display = state === 'done' && remain <= 0 ? 'none' : '';
+  } else if (S.style === 'water') {
+    const lv = 6 + (1 - f) * 276;
+    $('wl').setAttribute('transform', `translate(0 ${(302 - lv).toFixed(1)})`);
+  }
+  if (isCoop()) {
+    $('chips').innerHTML = Array.from({ length: S.np }, (_, i) => `<span class="chip${doneSet[i] ? ' d' : ''}" style="${doneSet[i] ? 'background:' + COLORS[i] : 'border-color:' + COLORS[i]}">${doneSet[i] ? '✅' : '⬜'} ${esc(nm(i))}</span>`).join('');
+  }
+}
+
+function msg(t) { $('msg').textContent = t }
+function lock(on) { document.querySelectorAll('[data-lock]').forEach(e => e.disabled = on) }
+function clearEnd() {
+  $('boom').classList.remove('on'); $('art').classList.remove('blown');
+  $('nextOv').hidden = true; $('board').innerHTML = '';
+  const sm = $('cSmoke'); if (sm) { sm.classList.remove('smoke'); sm.setAttribute('opacity', 0) }
+}
+function endCommon() {
+  state = 'done'; runTicker(false); lock(false); keepAwake(false);
+  document.body.classList.remove('warn', 'danger');
+  $('go').textContent = '再來一次'; $('early').disabled = true;
+  document.title = TITLE;
+  setPbtns(); update();
+}
+
+$('go').onclick = () => {
+  audioInit();
+  if (state === 'idle' || state === 'done') {
+    total = getTotal();
+    if (total <= 0) return msg('⚠️ 請先設定大於 0 的倒數時間');
+    if (isSolo() && getEarly() > 0 && getEarly() >= total) return msg('⚠️ 提前時間要小於倒數時間');
+    remain = total; order = []; doneSet = new Array(S.np).fill(false);
+    renderArt(); clearEnd();
+    lastSec = Math.ceil(total) + 1;
+  } else if (state === 'running') {
+    remain = calc(); state = 'paused'; runTicker(false);
+    $('go').textContent = '繼續'; msg('已暫停'); $('early').disabled = true;
+    keepAwake(false); document.title = '⏸ ' + TITLE; setPbtns(); update();
+    return;
+  } else {
+    lastSec = Math.ceil(remain - 1e-6);
+  }
+  state = 'running';
+  endAt = performance.now() + remain * 1000;
+  lock(true); keepAwake(true);
+  $('go').textContent = '暫停';
+  $('early').disabled = !isSolo();
+  msg(isRace() ? '比賽開始！先完成的人按自己的按鈕' : isCoop() ? '大家一起加油！完成的人按自己的按鈕' : RUNMSG[S.style]);
+  runTicker(true); setPbtns(); update();
+};
+$('reset').onclick = () => {
+  runTicker(false); state = 'idle'; lock(false); keepAwake(false);
+  document.body.classList.remove('warn', 'danger'); document.title = TITLE;
+  total = getTotal(); remain = total; order = []; doneSet = [];
+  $('go').textContent = '開始'; $('early').disabled = true;
+  renderArt(); clearEnd(); setPbtns();
+  msg('設定好時間，按「開始」');
+};
+
+function timeUp() {
+  endCommon(); remain = 0; update();
+  playEnd();
+  if (!S.gentle && !isRace()) {
+    if (S.style === 'bomb') {
+      $('boom').innerHTML = boomSVG(); $('boom').classList.add('on'); $('art').classList.add('blown');
+      if (!reduced) { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on') }
+    }
+  }
+  if (S.style === 'candle' && !isRace()) { const sm = $('cSmoke'); if (sm) { sm.setAttribute('opacity', 1); sm.classList.add('smoke') } }
+  if (isSolo()) {
+    msg(S.gentle ? '時間到囉！' : '時間到！');
+    rec({ who: S.cur, used: total, result: '時間到', stars: 0 });
+  } else if (isRace()) {
+    const undone = []; for (let i = 0; i < S.np; i++) if (!doneSet[i]) undone.push(nm(i));
+    msg(order.length ? `時間到！冠軍是 ${nm(order[0].p)} 🏆` : '時間到！');
+    renderBoard(undone);
+    rec({ who: allNames(), used: total, result: raceResult() + (undone.length ? '；未完成：' + undone.join('、') : ''), stars: order.length });
+  } else {
+    const n = doneSet.filter(d => !d).length;
+    msg(`時間到！還差 ${n} 人，下次一起加油！`);
+    rec({ who: allNames(), used: total, result: `合作未過關（${S.np - n}/${S.np} 人完成）`, stars: 0 });
+  }
+  voiceEnd(S.gentle ? '時間到囉' : '時間到');
+  showNextLater(1800);
+}
+$('early').onclick = () => {
+  if (state !== 'running' || !isSolo()) return;
+  const left = calc(); endCommon(); remain = left; update();
+  if (left >= getEarly()) {
+    rewardS(); confetti(['🎉', '⭐', '🏆', '🌟', '🎊', '👏'], 90);
+    banner('🏆 太厲害了！提前完成！');
+    const st = addStar(S.cur);
+    msg(`提前 ${human(left)} 完成，獎勵到手！` + (st ? `　⭐ ${S.cur} ${st}/${S.goal}` : ''));
+    rec({ who: S.cur, used: total - left, result: `提前完成（剩 ${human(left)}）`, stars: st ? 1 : 0 });
+  } else {
+    ding(); confetti(['⭐', '👏'], 18); banner('👍 完成了！');
+    msg(`完成了！剩 ${human(left)}；要剩 ${human(getEarly())} 以上才有獎勵`);
+    rec({ who: S.cur, used: total - left, result: '完成（未達獎勵門檻）', stars: 0 });
+  }
+  voiceEnd('完成了');
+  showNextLater(2400);
+};
+function finishPlayer(p) {
+  if (state !== 'running' || isSolo() || p >= S.np || doneSet[p]) return;
+  audioInit();
+  const left = calc(); doneSet[p] = true;
+  const r = order.length; order.push({ p, t: total - left });
+  if (isRace()) {
+    if (r === 0) { rewardS(); confetti(['🎉', '⭐', '🏆', '🌟', '🎊', '👏'], 80); banner(`🏆 ${nm(p)} 拿下第一名！`, COLORS[p]) }
+    else { ding(); confetti(['⭐', '👏'], 18); banner(`${MEDAL[r]} ${nm(p)} 完成！`, COLORS[p]) }
+    if (S.voice.names) say(`${nm(p)}，第${zhNum(r + 1)}名`);
+    addStar(nm(p));
+    renderBoard([]);
+  } else {
+    ding(); confetti(['⭐', '👏'], 14); banner(`✅ ${nm(p)} 完成！`, COLORS[p]);
+    if (S.voice.names) say(`${nm(p)} 完成`);
+  }
+  setPbtns(); update();
+  if (order.length === S.np) {
+    endCommon(); remain = left; update();
+    if (isRace()) {
+      msg(`全員完成！冠軍是 ${nm(order[0].p)} 🏆`);
+      rec({ who: allNames(), used: total - left, result: raceResult(), stars: S.np });
+      setTimeout(() => voiceEnd('全部完成'), 1500);
+    } else {
+      setTimeout(() => { rewardS(); confetti(['🎉', '⭐', '🤝', '🌟', '🎊', '👏'], 120); banner('🤝 全員過關！太棒了！') }, 500);
+      let n = 0; for (let i = 0; i < S.np; i++) if (addStar(nm(i))) n++;
+      msg(`全員在時間內完成！還剩 ${human(left)}`);
+      rec({ who: allNames(), used: total - left, result: `合作過關（剩 ${human(left)}）`, stars: n });
+      setTimeout(() => voiceEnd('全員過關'), 1500);
+    }
+    showNextLater(3000);
+  }
+}
+const allNames = () => Array.from({ length: S.np }, (_, i) => nm(i)).join('、');
+const raceResult = () => order.map((o, i) => `${MEDAL[i]}${nm(o.p)} ${o.t.toFixed(1)}秒`).join('、');
+function renderBoard(undone) {
+  if (!isRace() || !order.length) { $('board').innerHTML = ''; return }
+  $('board').innerHTML = '🏁 成績<ol>' + order.map((o, i) => `<li>${MEDAL[i]} ${esc(nm(o.p))}　${o.t.toFixed(1)} 秒</li>`).join('') + (undone || []).map(n => `<li style="list-style:none;opacity:.7">⏳ ${esc(n)}　未完成</li>`).join('') + '</ol>';
+}
+function setPbtns() {
+  const box = $('pbtns');
+  box.hidden = isSolo();
+  if (isSolo()) { box.innerHTML = ''; return }
+  box.innerHTML = Array.from({ length: S.np }, (_, i) => {
+    const r = order.findIndex(o => o.p === i), d = !!doneSet[i];
+    const lab = d ? `${isRace() ? MEDAL[r] : '✅'} ${esc(nm(i))} 已完成` : `🏁 ${esc(nm(i))} 完成`;
+    return `<button class="btn" type="button" data-pl="${i}" style="background:${COLORS[i]}" ${state !== 'running' || d ? 'disabled' : ''}>${lab}<small>鍵盤 ${i + 1}</small></button>`;
+  }).join('');
+}
+$('pbtns').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) finishPlayer(+b.dataset.pl) };
+
+/* ---------- 慶祝效果 ---------- */
+let bTO = 0;
+function banner(text, color) {
+  const b = $('banner'); b.textContent = text; b.style.color = color || '#c2185b';
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bTO); bTO = setTimeout(() => b.classList.remove('show'), 2600);
+}
+function confetti(list, n) {
+  if (reduced) return;
+  const box = $('confetti');
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.textContent = list[i % list.length];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDuration = (2 + Math.random() * 1.8) + 's';
+    s.style.animationDelay = Math.random() * .6 + 's';
+    s.style.fontSize = (22 + Math.random() * 18) + 'px';
+    box.appendChild(s); setTimeout(() => s.remove(), 4600);
+  }
+}
+function showNextLater(ms) {
+  if (!S.next.text && !S.next.icon) return;
+  setTimeout(() => {
+    if (state !== 'done') return;
+    $('nextIcon').textContent = S.next.icon || '👉';
+    $('nextText').textContent = S.next.text || '';
+    $('nextOv').hidden = false; $('nextOk').focus();
+  }, ms);
+}
+$('nextOk').onclick = () => { $('nextOv').hidden = true };
+
+/* ---------- 星星與紀錄 ---------- */
+function addStar(name) {
+  if (!name || !S.roster.includes(name)) return 0;
+  const before = S.stars[name] || 0, now = before + 1;
+  S.stars[name] = now; save(); renderStars();
+  if (before < S.goal && now >= S.goal) setTimeout(() => { banner(`🎁 ${name} 集滿 ${S.goal} 顆星！`, '#8e5bd6'); ding() }, 2800);
+  return now;
+}
+function rec(o) {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const r = { at: `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`, mode: { solo: '單人', race: '競賽', coop: '合作' }[S.mode], who: o.who || '（未指定）', total, used: Math.round(o.used * 10) / 10, result: o.result, stars: o.stars || 0 };
+  S.records.unshift(r); S.records = S.records.slice(0, 500); save(); renderRecs(); sendSheet(r);
+}
+function renderRecs() {
+  const R = S.records;
+  if (!R.length) { $('recs').innerHTML = '<p class="hint">還沒有紀錄。每次計時結束會自動記下來。</p>'; return }
+  $('recs').innerHTML = `<p class="hint">共 ${R.length} 筆，顯示最近 20 筆</p><table><thead><tr><th>時間</th><th>學生</th><th>結果</th></tr></thead><tbody>` +
+    R.slice(0, 20).map(r => `<tr><td style="white-space:nowrap">${esc(r.at.slice(5))}<br><small>${esc(r.mode)}・${esc(human(r.total))}</small></td><td>${esc(r.who)}</td><td>${esc(r.result)}</td></tr>`).join('') + '</tbody></table>';
+}
+const csv = () => [['時間', '模式', '學生', '設定秒數', '使用秒數', '結果', '星星']].concat(S.records.map(r => [r.at, r.mode, r.who, r.total, r.used, r.result, r.stars])).map(a => a.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+const tsv = () => [['時間', '模式', '學生', '設定秒數', '使用秒數', '結果', '星星']].concat(S.records.map(r => [r.at, r.mode, r.who, r.total, r.used, r.result, r.stars])).map(a => a.join('\t')).join('\n');
+$('csvCopy').onclick = () => navigator.clipboard.writeText(tsv()).then(() => $('recStatus').textContent = '已複製，可以直接貼到 Google 試算表或 Excel。').catch(() => $('recStatus').textContent = '這個瀏覽器不允許複製，請改用下載。');
+let dlCap = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dlCap = d }).catch(() => {});
+$('csvDl').onclick = () => {
+  if (dlCap) { dlCap.save({ filename: '計時紀錄.csv', data: '﻿' + csv() }).then(() => $('recStatus').textContent = '已下載。').catch(() => $('recStatus').textContent = '沒有下載，可以改用「複製成表格」。'); return }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv()], { type: 'text/csv' })); a.download = '計時紀錄.csv'; document.body.appendChild(a); a.click(); a.remove(); $('recStatus').textContent = '已下載（如果沒反應，請改用「複製成表格」）。' }
+  catch (e) { $('recStatus').textContent = '無法下載，請改用「複製成表格」。' }
+};
+let clearArm = 0;
+$('recClear').onclick = () => {
+  if (Date.now() - clearArm < 4000) { S.records = []; save(); renderRecs(); $('recClear').textContent = '清除紀錄'; $('recStatus').textContent = '紀錄已清除。'; clearArm = 0 }
+  else { clearArm = Date.now(); $('recClear').textContent = '再按一次確定清除'; setTimeout(() => $('recClear').textContent = '清除紀錄', 4000) }
+};
+function sendSheet(r, test) {
+  if (!S.sheet) { if (test) $('sheetStatus').textContent = '請先貼上網址。'; return }
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(S.sheet)) { $('sheetStatus').textContent = '網址看起來不是 Apps Script 網頁應用程式（應以 https://script.google.com/ 開頭）。'; return }
+  fetch(S.sheet, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(r) })
+    .then(() => $('sheetStatus').textContent = (test ? '測試資料' : '紀錄') + '已送出，請到試算表確認。')
+    .catch(() => $('sheetStatus').textContent = '送出失敗：在 Claude 預覽頁面裡會被擋，部署到自己的網址才能用。');
+}
+$('sheetTest').onclick = () => sendSheet({ at: new Date().toLocaleString('zh-TW'), mode: '測試', who: '測試', total: 0, used: 0, result: '連線測試', stars: 0 }, true);
+$('sheet').onchange = e => { S.sheet = e.target.value.trim(); save() };
+$('gasCopy').onclick = () => navigator.clipboard.writeText($('gas').textContent).then(() => $('gasCopy').textContent = '已複製 ✓').catch(() => {});
+
+function renderStars() {
+  const box = $('starTable');
+  if (!S.roster.length) { box.innerHTML = '<p class="hint">先在上面輸入學生名單。</p>'; return }
+  box.innerHTML = '<table><tbody>' + S.roster.map((n, i) => {
+    const c = S.stars[n] || 0, full = c >= S.goal;
+    return `<tr class="${full ? 'full' : ''}"><td><b>${esc(n)}</b>${full ? ' 🎁' : ''}<br><span class="stars">${'⭐'.repeat(Math.min(c, S.goal))}${'☆'.repeat(Math.max(0, S.goal - c))}${c > S.goal ? ' +' + (c - S.goal) : ''}</span></td>
+    <td style="white-space:nowrap;text-align:right"><button class="btn mini" type="button" data-st="${i}" data-d="-1" aria-label="${esc(n)} 減一顆">−</button> <button class="btn mini" type="button" data-st="${i}" data-d="1" aria-label="${esc(n)} 加一顆">＋</button> <button class="btn mini" type="button" data-st="${i}" data-d="0">兌換</button></td></tr>`;
+  }).join('') + '</tbody></table>';
+}
+$('starTable').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const n = S.roster[+b.dataset.st], d = +b.dataset.d;
+  if (d === 0) {
+    if (b.dataset.arm) { S.stars[n] = Math.max(0, (S.stars[n] || 0) - S.goal); save(); renderStars(); confetti(['🎁', '⭐'], 30) }
+    else { b.dataset.arm = 1; b.textContent = `扣 ${S.goal} 顆？`; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = '兌換' } }, 4000) }
+    return;
+  }
+  S.stars[n] = Math.max(0, (S.stars[n] || 0) + d); save(); renderStars();
+};
+$('roster').onchange = e => {
+  S.roster = [...new Set(e.target.value.split('\n').map(x => x.trim()).filter(Boolean))].slice(0, 60);
+  save(); renderStars(); renderCur(); renderNames();
+};
+$('goal').onchange = e => { S.goal = Math.max(1, Math.min(50, parseInt(e.target.value) || 5)); e.target.value = S.goal; save(); renderStars() };
+function renderCur() {
+  const sel = $('cur');
+  sel.innerHTML = '<option value="">（不指定）</option>' + S.roster.map(n => `<option${n === S.cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  if (!S.roster.includes(S.cur)) S.cur = '';
+}
+$('cur').onchange = e => { S.cur = e.target.value; save() };
+
+/* ---------- 設定介面 ---------- */
+const NUMS = { m: 999, s: 59, em: 999, es: 59 };
+for (const id in NUMS) {
+  const el = $(id);
+  el.value = S[id];
+  el.addEventListener('input', () => {
+    S[id] = Math.max(0, Math.min(NUMS[id], parseInt(el.value) || 0)); save();
+    if ($('msg').textContent.startsWith('⚠️')) msg('設定好時間，按「開始」');
+    refreshIdle();
+  });
+  el.addEventListener('change', () => { el.value = S[id] });
+}
+$('presets').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const v = +b.dataset.p; S.m = Math.floor(v / 60); S.s = v % 60; $('m').value = S.m; $('s').value = S.s; save(); refreshIdle();
+  if ($('msg').textContent.startsWith('⚠️')) msg('設定好時間，按「開始」');
+};
+function refreshIdle() {
+  $('earlyHint').textContent = getEarly() > 0 ? `剩餘時間 ≥ ${human(getEarly())} 時按下「提前完成」，就能領獎勵` : '設 0 表示只要在時間內完成都有獎勵';
+  if (state === 'idle' || state === 'done') {
+    if (state === 'done') { state = 'idle'; $('go').textContent = '開始'; clearEnd(); msg('設定好時間，按「開始」') }
+    total = getTotal(); remain = total; update();
+  }
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (b.disabled) return; S.mode = b.dataset.mode; save(); applyLayout(); $('reset').click() });
+document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { if (b.disabled) return; S.style = b.dataset.style; save(); applyLayout(); $('reset').click() });
+document.querySelectorAll('[data-disp]').forEach(b => b.onclick = () => { S.disp = b.dataset.disp; save(); applyLayout(); renderArt() });
+function renderNP() {
+  $('npBtns').innerHTML = [2, 3, 4, 5, 6].map(n => `<button class="btn" type="button" data-np="${n}" data-lock aria-pressed="${S.np === n}">${n} 人</button>`).join('');
+}
+$('npBtns').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.np = +b.dataset.np; save(); renderNP(); renderNames(); $('reset').click() };
+function renderNames() {
+  $('names').innerHTML = `<datalist id="rl">${S.roster.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` +
+    Array.from({ length: S.np }, (_, i) => `<label><span class="dot" style="background:${COLORS[i]}"></span>${i + 1}<input type="text" list="rl" data-nm="${i}" data-lock maxlength="12" placeholder="玩家${i + 1}（可從名單選）" value="${esc(S.names[i] || '')}"></label>`).join('');
+}
+$('names').addEventListener('input', e => { const i = e.target.dataset.nm; if (i == null) return; S.names[+i] = e.target.value; save(); setPbtns(); update() });
+function applyLayout() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === S.style));
+  document.querySelectorAll('[data-disp]').forEach(b => b.setAttribute('aria-pressed', b.dataset.disp === S.disp));
+  $('styleBox').hidden = isRace();
+  $('soloBox').hidden = !isSolo();
+  $('playersBox').hidden = isSolo();
+  $('early').hidden = !isSolo();
+  $('chips').hidden = !isCoop();
+  if (!isCoop()) $('chips').innerHTML = '';
+  $('modeHint').textContent = isSolo() ? '單人：一位學生計時，提前完成可以領獎勵。' : isRace() ? '競賽：先完成的人按自己的按鈕，時間繼續跑，直到全員完成或時間到。' : '合作：大家都在時間內完成就「全員過關」，不分名次，適合怕輸的學生。';
+  $('playersHint').textContent = (isRace() ? '輸入名字（可從學生名單選），名字在名單上的完成時會加星星。' : '全員過關時，名單上的每個人都加 1 顆星。') + '電腦可按鍵盤 1～6。';
+  document.body.classList.toggle('gentle', S.gentle);
+  $('gentle').checked = S.gentle; $('gentleQuick').setAttribute('aria-pressed', S.gentle);
+  $('gentleQuick').textContent = S.gentle ? '🌙 溫和模式：開' : '🌙 溫和模式：關';
+  showSnd();
+}
+function setGentle(v) {
+  S.gentle = v; save(); applyLayout(); update();
+  if (v) document.body.classList.remove('warn', 'danger');
+}
+$('gentle').onchange = e => setGentle(e.target.checked);
+$('gentleQuick').onclick = () => setGentle(!S.gentle);
+$('tick').checked = S.tick; $('tick').onchange = e => { S.tick = e.target.checked; save() };
+$('voiceOn').checked = S.voiceOn; $('voiceOn').onchange = e => { S.voiceOn = e.target.checked; save() };
+document.querySelectorAll('[data-v]').forEach(c => { c.checked = !!S.voice[c.dataset.v]; c.onchange = () => { S.voice[c.dataset.v] = c.checked; save() } });
+$('voiceTest').onclick = () => {
+  if (!canSpeak) { $('voiceTest').textContent = '這個瀏覽器不支援語音'; return }
+  const was = S.voiceOn; S.voiceOn = true; pickVoice();
+  say('還有一分鐘' + (S.next.text ? '。時間到，下一步，' + S.next.text : ''));
+  S.voiceOn = was;
+  if (!zhVoice) $('voiceTest').textContent = '試聽語音（找不到中文語音，可能會用其他口音）';
+};
+$('snd').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    soundData = rd.result; S.soundName = f.name; save();
+    try { localStorage.setItem(KEY + 'S', soundData) } catch (err) { S.soundName = f.name + '（檔案太大，重新整理後要再選一次）' }
+    showSnd();
+  };
+  rd.readAsDataURL(f);
+};
+$('sndTest').onclick = () => playEnd(true);
+$('sndReset').onclick = () => { soundData = ''; S.soundName = ''; $('snd').value = ''; try { localStorage.removeItem(KEY + 'S') } catch (e) {} save(); showSnd() };
+function renderNext() {
+  $('nextPresets').innerHTML = NEXTS.map(([ic, tx], i) => `<button class="btn" type="button" data-nx="${i}" aria-pressed="${ic ? S.next.icon === ic && S.next.text === tx : !S.next.icon && !S.next.text}"><b>${ic || '✖️'}</b>${tx}</button>`).join('');
+  $('nextTxt').value = S.next.text;
+}
+$('nextPresets').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [ic, tx] = NEXTS[+b.dataset.nx]; S.next = ic ? { icon: ic, text: tx } : { icon: '', text: '' }; save(); renderNext() };
+$('nextTxt').oninput = e => { S.next.text = e.target.value.trim(); if (S.next.text && !S.next.icon) S.next.icon = '👉'; if (!S.next.text) S.next.icon = ''; save(); document.querySelectorAll('[data-nx]').forEach(b => { const [ic, tx] = NEXTS[+b.dataset.nx]; b.setAttribute('aria-pressed', ic ? S.next.icon === ic && S.next.text === tx : !S.next.text) }) };
+
+/* ---------- 大字模式 ---------- */
+let wasFs = false;
+function enterBig() {
+  document.body.classList.add('big');
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}) } catch (e) {}
+  setTimeout(measure, 300);
+}
+function exitBig() {
+  document.body.classList.remove('big');
+  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) } catch (e) {}
+  setTimeout(measure, 300);
+}
+$('bigBtn').onclick = enterBig; $('bigBtn2').onclick = enterBig; $('bigExit').onclick = exitBig;
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) wasFs = true; else if (wasFs) { wasFs = false; document.body.classList.remove('big'); setTimeout(measure, 300) } });
+
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  if (!$('nextOv').hidden && (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ')) { e.preventDefault(); $('nextOv').hidden = true; return }
+  if (e.key === ' ' && tag !== 'BUTTON') { e.preventDefault(); $('go').click() }
+  else if (/^[1-6]$/.test(e.key)) finishPlayer(+e.key - 1);
+  else if (e.key === 'f' || e.key === 'F') document.body.classList.contains('big') ? exitBig() : enterBig();
+  else if (e.key === 'Escape') exitBig();
+});
+
+/* ---------- 啟動 ---------- */
+$('roster').value = S.roster.join('\n');
+$('goal').value = S.goal;
+$('sheet').value = S.sheet;
+renderNP(); renderNames(); renderCur(); renderStars(); renderRecs(); renderNext();
+applyLayout(); refreshIdle(); renderArt(); setPbtns();
+}
+</script>
+</body>
+</html>
