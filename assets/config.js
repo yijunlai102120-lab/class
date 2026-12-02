@@ -8,7 +8,7 @@ window.SITE_CONFIG = {
 
   // ① Google 試算表紀錄網址：照 README 第三步設定好後，把網址貼在引號裡
   //    留空白的話，紀錄只會存在那台平板上
-  sheetUrl: "",
+  sheetUrl: "https://script.google.com/macros/s/AKfycbxWRH236Jte7oxbuSPoTcuROW7oNn7jV-NfJWAHo0Fg_793VtKU5EgqyeNfEMY_x2OM/exec",
 
   // ② 老師後台密碼（只是擋學生誤按，不是真正的保密；真正的資料由試算表讀取金鑰保護）
   teacherPin: "0000",
