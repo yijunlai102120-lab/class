@@ -1,0 +1,512 @@
+<!doctype html><html><head><script src="../assets/config.js"></script><script src="../assets/tracker.js"></script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>整點鐘遊戲</title>
+<style>
+  :root{
+    --bg:#FFF8EC;
+    --card:#FFFFFF;
+    --ink:#2B3A55;
+    --ink-soft:#5B6B8C;
+    --line:#E7DFCF;
+    --accent:#FF6F59;
+    --accent-ink:#7A2E22;
+    --gold:#FFB703;
+    --good:#06A77D;
+    --good-bg:#E1F5EE;
+    --bad:#E63946;
+    --bad-bg:#FCE4E2;
+    --clock-face:#FFFDF7;
+    --clock-ring:#2B3A55;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1B1F2A;
+      --card:#242A38;
+      --ink:#F3EFE4;
+      --ink-soft:#B7C0D6;
+      --line:#3A4256;
+      --accent:#FF8368;
+      --accent-ink:#FFD9CD;
+      --gold:#FFC94A;
+      --good:#3FCB99;
+      --good-bg:#1B3A31;
+      --bad:#FF7A82;
+      --bad-bg:#3C2229;
+      --clock-face:#2E3547;
+      --clock-ring:#F3EFE4;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1B1F2A;
+    --card:#242A38;
+    --ink:#F3EFE4;
+    --ink-soft:#B7C0D6;
+    --line:#3A4256;
+    --accent:#FF8368;
+    --accent-ink:#FFD9CD;
+    --gold:#FFC94A;
+    --good:#3FCB99;
+    --good-bg:#1B3A31;
+    --bad:#FF7A82;
+    --bad-bg:#3C2229;
+    --clock-face:#2E3547;
+    --clock-ring:#F3EFE4;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Nunito','Noto Sans TC',system-ui,sans-serif;
+    padding-inline:16px;
+    padding-block:28px;
+    display:flex;
+    justify-content:center;
+  }
+  h1,h2,.display{
+    font-family:'Baloo 2','Noto Sans TC',system-ui,sans-serif;
+  }
+  .wrap{
+    width:100%;
+    max-width:460px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  header{
+    text-align:center;
+  }
+  header h1{
+    font-size:clamp(26px,7vw,32px);
+    margin:0 0 4px;
+    color:var(--accent-ink);
+    text-wrap:balance;
+  }
+  header p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:15px;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:28px;
+    padding:24px 20px 26px;
+    box-shadow:0 10px 30px -18px rgba(43,58,85,.35);
+  }
+
+  /* ---- start screen ---- */
+  .mode-btn{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    width:100%;
+    text-align:left;
+    padding:16px 18px;
+    border-radius:18px;
+    border:2px solid var(--line);
+    background:var(--bg);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:16px;
+    font-weight:800;
+    cursor:pointer;
+  }
+  .mode-btn span{
+    font-weight:600;
+    font-size:13.5px;
+    color:var(--ink-soft);
+  }
+  .mode-btn:hover{border-color:var(--accent);}
+  .mode-btn:active{transform:translateY(1px);}
+  .modes{display:flex;flex-direction:column;gap:12px;margin-top:14px;}
+
+  /* ---- progress ---- */
+  .progress{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-weight:800;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+  .dots{display:flex;gap:6px;}
+  .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--line);
+  }
+  .dot.done{background:var(--good);}
+  .dot.current{background:var(--gold);}
+  .score{
+    font-weight:800;
+    color:var(--accent-ink);
+  }
+
+  /* ---- clock ---- */
+  .clock-wrap{display:flex;justify-content:center;margin:6px 0 20px;}
+  svg{width:220px;height:220px;max-width:70vw;}
+  .tick{stroke:var(--ink-soft);stroke-width:2;}
+  .tick-major{stroke:var(--ink);stroke-width:3;}
+  .num{fill:var(--ink);font-size:16px;font-weight:800;font-family:'Baloo 2',sans-serif;}
+  .hand{stroke-linecap:round;}
+  .hand-hour{stroke:var(--ink);stroke-width:7;}
+  .hand-min{stroke:var(--accent);stroke-width:4.5;}
+  .hub{fill:var(--ink);}
+  .face{fill:var(--clock-face);stroke:var(--clock-ring);stroke-width:5;}
+
+  .choices{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .choice{
+    padding:16px 8px;
+    border-radius:16px;
+    border:2px solid var(--line);
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Baloo 2',sans-serif;
+    font-size:22px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    cursor:pointer;
+  }
+  .choice:hover{border-color:var(--accent);}
+  .choice:active{transform:translateY(1px);}
+  .choice.correct{background:var(--good-bg);border-color:var(--good);color:var(--good);}
+  .choice.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);}
+  .choice[disabled]{cursor:default;}
+
+  .feedback{
+    min-height:26px;
+    text-align:center;
+    font-weight:800;
+    font-size:16px;
+    margin-top:14px;
+  }
+  .feedback.good{color:var(--good);}
+  .feedback.bad{color:var(--bad);}
+
+  .next-btn{
+    display:block;
+    width:100%;
+    margin-top:14px;
+    padding:14px;
+    border:none;
+    border-radius:16px;
+    background:var(--accent);
+    color:#fff;
+    font-family:'Baloo 2',sans-serif;
+    font-size:17px;
+    font-weight:700;
+    cursor:pointer;
+    visibility:hidden;
+  }
+  .next-btn.show{visibility:visible;}
+  .next-btn:active{transform:translateY(1px);}
+
+  /* ---- result ---- */
+  .result{text-align:center;}
+  .result .big{
+    font-family:'Baloo 2',sans-serif;
+    font-size:44px;
+    font-weight:700;
+    color:var(--accent-ink);
+    margin:6px 0 2px;
+  }
+  .result p{color:var(--ink-soft);margin:0 0 18px;}
+  .restart-btn{
+    padding:14px 20px;
+    border:none;
+    border-radius:16px;
+    background:var(--gold);
+    color:var(--accent-ink);
+    font-family:'Baloo 2',sans-serif;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+    width:100%;
+  }
+  .restart-btn:active{transform:translateY(1px);}
+
+  [hidden]{display:none!important;}
+
+  @media (prefers-reduced-motion: no-preference){
+    .card{animation:pop .25s ease;}
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>整點鐘遊戲</h1>
+    <p>看時鐘，選出正確的時間</p>
+  </header>
+
+  <div class="card" id="startCard">
+    <h2 style="margin:0 0 4px;font-size:19px;">選擇關卡</h2>
+    <p style="margin:0;color:var(--ink-soft);font-size:14px;">看時鐘指針，練習說出「幾點」</p>
+    <div class="modes">
+      <button class="mode-btn" id="easyBtn">
+        簡單模式
+        <span>5 題・時鐘指向清楚的整點（12、3、6、9 附近）</span>
+      </button>
+      <button class="mode-btn" id="hardBtn">
+        進階模式
+        <span>10 題・1～12 點隨機出題</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" id="gameCard" hidden>
+    <div class="progress">
+      <span id="scoreLabel" class="score">得分 0</span>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="clock-wrap">
+      <svg viewBox="0 0 220 220" id="clockSvg" aria-hidden="true">
+        <circle class="face" cx="110" cy="110" r="100"/>
+        <g id="ticks"></g>
+        <g id="numbers"></g>
+        <line id="handHour" class="hand hand-hour" x1="110" y1="110" x2="110" y2="65"/>
+        <line id="handMin" class="hand hand-min" x1="110" y1="110" x2="110" y2="40"/>
+        <circle class="hub" cx="110" cy="110" r="7"/>
+      </svg>
+    </div>
+
+    <div class="choices" id="choices"></div>
+    <p class="feedback" id="feedback"></p>
+    <button class="next-btn" id="nextBtn">下一題 →</button>
+  </div>
+
+  <div class="card result" id="resultCard" hidden>
+    <h2 style="margin:0;font-size:19px;">完成了！</h2>
+    <div class="big" id="finalScore">0 / 0</div>
+    <p id="finalMsg">再玩一次挑戰更高分吧</p>
+    <button class="restart-btn" id="restartBtn">再玩一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var startCard = document.getElementById('startCard');
+  var gameCard = document.getElementById('gameCard');
+  var resultCard = document.getElementById('resultCard');
+  var dotsEl = document.getElementById('dots');
+  var scoreLabel = document.getElementById('scoreLabel');
+  var choicesEl = document.getElementById('choices');
+  var feedbackEl = document.getElementById('feedback');
+  var nextBtn = document.getElementById('nextBtn');
+  var handHour = document.getElementById('handHour');
+  var handMin = document.getElementById('handMin');
+  var ticksG = document.getElementById('ticks');
+  var numsG = document.getElementById('numbers');
+
+  var EASY_HOURS = [12, 3, 6, 9, 1, 2, 4, 5];
+  var ALL_HOURS = [1,2,3,4,5,6,7,8,9,10,11,12];
+
+  function buildFace(){
+    for (var i = 1; i <= 60; i++){
+      var angle = (i / 60) * 360;
+      var major = i % 5 === 0;
+      var r1 = major ? 82 : 90;
+      var r2 = 96;
+      var rad = (angle - 90) * Math.PI / 180;
+      var x1 = 110 + r1 * Math.cos(rad);
+      var y1 = 110 + r1 * Math.sin(rad);
+      var x2 = 110 + r2 * Math.cos(rad);
+      var y2 = 110 + r2 * Math.sin(rad);
+      var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1.toFixed(1));
+      line.setAttribute('y1', y1.toFixed(1));
+      line.setAttribute('x2', x2.toFixed(1));
+      line.setAttribute('y2', y2.toFixed(1));
+      line.setAttribute('class', major ? 'tick-major' : 'tick');
+      ticksG.appendChild(line);
+    }
+    for (var h = 1; h <= 12; h++){
+      var a = (h / 12) * 360 - 90;
+      var rad2 = a * Math.PI / 180;
+      var x = 110 + 66 * Math.cos(rad2);
+      var y = 110 + 66 * Math.sin(rad2);
+      var t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x', x.toFixed(1));
+      t.setAttribute('y', (y + 6).toFixed(1));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('class', 'num');
+      t.textContent = h;
+      numsG.appendChild(t);
+    }
+  }
+  buildFace();
+
+  var state = {
+    mode: null,
+    total: 0,
+    index: 0,
+    score: 0,
+    hours: [],
+    answered: false
+  };
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function makeDots(){
+    dotsEl.innerHTML = '';
+    for (var i = 0; i < state.total; i++){
+      var d = document.createElement('div');
+      d.className = 'dot';
+      d.id = 'dot-' + i;
+      dotsEl.appendChild(d);
+    }
+  }
+
+  function updateDots(){
+    for (var i = 0; i < state.total; i++){
+      var d = document.getElementById('dot-' + i);
+      d.className = 'dot' + (i < state.index ? ' done' : (i === state.index ? ' current' : ''));
+    }
+  }
+
+  function setClock(hour){
+    var hourAngle = ((hour % 12) / 12) * 360;
+    handHour.setAttribute('transform', 'rotate(' + hourAngle + ' 110 110)');
+    handMin.setAttribute('transform', 'rotate(0 110 110)');
+  }
+
+  function fmt(hour){
+    var h = hour === 0 ? 12 : hour;
+    return h + ':00';
+  }
+
+  function buildChoices(correctHour){
+    var pool = ALL_HOURS.filter(function(h){ return h !== correctHour; });
+    pool = shuffle(pool).slice(0, 3);
+    var options = shuffle([correctHour].concat(pool));
+    choicesEl.innerHTML = '';
+    options.forEach(function(hour){
+      var btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.textContent = fmt(hour);
+      btn.addEventListener('click', function(){ onAnswer(hour, correctHour, btn); });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function onAnswer(picked, correct, btn){
+    if (state.answered) return;
+    state.answered = true;
+    var allBtns = choicesEl.querySelectorAll('.choice');
+    allBtns.forEach(function(b){
+      b.disabled = true;
+      if (parseInt(b.textContent, 10) === correct || (correct === 12 && b.textContent.indexOf('12') === 0)){
+        // matched below more precisely
+      }
+    });
+    allBtns.forEach(function(b){
+      var val = b.textContent.split(':')[0];
+      var valNum = parseInt(val, 10);
+      var correctNum = correct === 0 ? 12 : correct;
+      if (valNum === correctNum) b.classList.add('correct');
+    });
+    if(window.SpedTracker){var __c=correct===0?12:correct,__p=picked===0?12:picked;picked===correct?SpedTracker.item('看時鐘：指針指在 '+fmt(correct),fmt(correct),true):SpedTracker.fail('看時鐘：指針指在 '+fmt(correct),fmt(correct),fmt(picked),(__p===12&&__c!==12)?'時針分針混淆（把分針當時針）':'整點判讀錯誤');}
+    if (picked === correct){
+      state.score++;
+      btn.classList.add('correct');
+      feedbackEl.textContent = '答對了！' + fmt(correct) + ' 沒錯 🎉';
+      feedbackEl.className = 'feedback good';
+    } else {
+      btn.classList.add('wrong');
+      feedbackEl.textContent = '再想想，正確答案是 ' + fmt(correct);
+      feedbackEl.className = 'feedback bad';
+    }
+    scoreLabel.textContent = '得分 ' + state.score;
+    nextBtn.classList.add('show');
+  }
+
+  function loadQuestion(){
+    state.answered = false;
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+    nextBtn.classList.remove('show');
+    updateDots();
+    var hour = state.hours[state.index];
+    setClock(hour);
+    buildChoices(hour);
+  }
+
+  function startGame(mode){
+    state.mode = mode;
+    var source = mode === 'easy' ? EASY_HOURS : ALL_HOURS;
+    var count = mode === 'easy' ? 5 : 10;
+    var deck = [];
+    while (deck.length < count){
+      deck = deck.concat(shuffle(source));
+    }
+    state.hours = deck.slice(0, count);
+    state.total = count;
+    state.index = 0;
+    state.score = 0;
+    scoreLabel.textContent = '得分 0';
+    makeDots();
+    startCard.hidden = true;
+    resultCard.hidden = true;
+    gameCard.hidden = false;
+    loadQuestion();
+  }
+
+  function nextQuestion(){
+    state.index++;
+    if (state.index >= state.total){
+      finishGame();
+      return;
+    }
+    loadQuestion();
+  }
+
+  function finishGame(){
+    gameCard.hidden = true;window.SpedTracker&&SpedTracker.done(state.score,state.total,'答對題數');
+    resultCard.hidden = false;
+    document.getElementById('finalScore').textContent = state.score + ' / ' + state.total;
+    var pct = state.score / state.total;
+    var msg = pct === 1 ? '全對！你是整點小高手 🌟'
+      : pct >= 0.7 ? '很棒！再練習幾次會更熟練'
+      : '沒關係，多看幾次時鐘就會越來越準囉';
+    document.getElementById('finalMsg').textContent = msg;
+  }
+
+  document.getElementById('easyBtn').addEventListener('click', function(){ startGame('easy'); });
+  document.getElementById('hardBtn').addEventListener('click', function(){ startGame('hard'); });
+  document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+  document.getElementById('restartBtn').addEventListener('click', function(){
+    startCard.hidden = false;
+    resultCard.hidden = true;
+  });
+
+  function snapshot(){
+    return { state: state };
+  }
+  function restore(data){
+    // Fresh visit always starts at the mode-select screen; no restore needed.
+  }
+  if (window.claude && window.claude.hot){
+    window.claude.hot.snapshot(snapshot);
+    if (window.claude.hot.ready) window.claude.hot.ready(function(){});
+  }
+})();
+</script>
+
+</body></html>

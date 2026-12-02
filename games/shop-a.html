@@ -1,0 +1,99 @@
+<!doctype html><html><head><script src="../assets/config.js"></script><script src="../assets/tracker.js"></script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>小小購物家 A版</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+/* Layout: one centered "store counter" card; receipt-tape progress strip on top */
+:root{
+  --bg:#EEF3F1; --paper:#FFFFFF; --ink:#1D2B33; --muted:#5B6B70;
+  --teal:#0E7C7B; --tag:#F5C543; --price:#C73E32; --ok:#2E8B57; --line:#CBD8D4; --on:#FFFFFF;
+  --f:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#132024;--paper:#1C2C31;--ink:#E8F0EE;--muted:#9FB2B5;--teal:#3FB8B6;--tag:#E2B43A;--price:#F07A6E;--ok:#5CC48A;--line:#2E4349;--on:#0D1B1E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#132024;--paper:#1C2C31;--ink:#E8F0EE;--muted:#9FB2B5;--teal:#3FB8B6;--tag:#E2B43A;--price:#F07A6E;--ok:#5CC48A;--line:#2E4349;--on:#0D1B1E;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);font-weight:900;margin:0;text-wrap:balance}
+.tag{background:var(--tag);color:#1D2B33;font-weight:700;padding:4px 12px;border-radius:4px;font-size:15px}
+.tape{display:flex;gap:6px}
+.tape span{flex:1;height:12px;border-radius:6px;background:var(--line)}
+.tape span.done{background:var(--teal)}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.q{font-size:clamp(22px,3.4vw,28px);font-weight:700;margin:0;text-wrap:balance}
+.big{font-size:64px;text-align:center;line-height:1.1}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+button{font-family:var(--f);cursor:pointer}
+.opt{font-size:22px;font-weight:700;padding:18px 12px;border-radius:12px;border:3px solid var(--line);background:var(--paper);color:var(--ink);min-height:90px}
+.opt:hover{border-color:var(--teal)}
+.opt:focus-visible,.ctl:focus-visible{outline:4px solid var(--tag);outline-offset:2px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--paper))}
+.opt.wrong{border-color:var(--price);opacity:.6}
+.opt.used{opacity:.35;pointer-events:none}
+.emo{font-size:40px;display:block}
+.fb{min-height:34px;font-size:22px;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--price)}
+.seq{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;padding:10px;border:2px dashed var(--line);border-radius:10px}
+.seq b{background:var(--teal);color:var(--on);padding:6px 12px;border-radius:8px;font-size:18px}
+.price{color:var(--price);font-weight:900}
+.row{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.ctl{font-size:20px;font-weight:700;padding:12px 22px;border-radius:10px;border:0;background:var(--teal);color:var(--on)}
+.ctl.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+.end{text-align:center}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,transform .1s}.opt:active{transform:scale(.97)}}
+</style>
+
+<div class="wrap">
+  <header><h1>小小購物家</h1><span class="tag">A版｜輕度智能障礙</span></header>
+  <div class="tape" id="tape"></div>
+  <main class="card" id="card"></main>
+  <div class="row"><button class="ctl ghost" id="restart">重新開始</button></div>
+</div>
+
+<script>
+const STEPS=["選擇物品","購物（拿想要的東西）","前往收銀台","詢問多少錢","付錢","說再見"];
+const R=[
+ {type:"seq",q:"第1關：把購物的步驟照順序點一點"},
+ {type:"mc",q:"媽媽說要買牛奶，請選出牛奶",big:"🛒",opts:[["🥛","牛奶",1],["🍌","香蕉",0],["🍞","麵包",0]]},
+ {type:"mc",q:"東西拿好了，接下來要去哪裡？",big:"🧺",opts:[["🧾","收銀台",1],["🚪","直接回家",0],["🧸","玩具區",0]]},
+ {type:"mc",q:"牛奶的價格是 <span class='price'>25元</span>，要付哪一組錢？",big:"🥛 🏷️25元",opts:[["🪙🪙🪙","10元＋10元＋5元",1],["🪙🪙","10元＋5元",0],["🪙","1元",0]]},
+ {type:"mc",q:"店員把東西給你了，你要說什麼？",big:"🧑‍💼",opts:[["👋","謝謝，再見！",1],["🙅","不理他就走",0],["😠","快一點！",0]]}
+];
+let i=0,score=0,seqPos=0,locked=false;
+const card=document.getElementById('card'),tape=document.getElementById('tape');
+function beep(f){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);o.start();o.stop(a.currentTime+.35)}catch(e){}}
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function drawTape(){tape.innerHTML=R.map((_,k)=>`<span class="${k<i?'done':''}"></span>`).join('')}
+function render(){
+  drawTape();locked=false;
+  if(i>=R.length){window.SpedTracker&&SpedTracker.done(score,R.length,'答對關數');card.innerHTML=`<div class="end"><div class="big">🛍️⭐</div><p class="q">完成購物！</p><p class="fb ok">答對 ${score} / ${R.length} 關</p><button class="ctl" onclick="restart()">再玩一次</button></div>`;say("完成購物，你好棒");return}
+  const r=R[i];
+  if(r.type==="seq"){
+    seqPos=0;
+    const sh=STEPS.map((s,k)=>[s,k]).sort(()=>Math.random()-.5);
+    card.innerHTML=`<p class="q">${r.q}</p><div class="seq" id="seq"></div><div class="opts">${sh.map(([s,k])=>`<button class="opt" data-k="${k}">${s}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+    let miss=false;
+    card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const k=+b.dataset.k,fb=document.getElementById('fb');
+      if(k===seqPos){b.classList.add('used');document.getElementById('seq').insertAdjacentHTML('beforeend',`<b>${seqPos+1}. ${STEPS[k]}</b>`);seqPos++;beep(660);fb.className='fb ok';fb.textContent='對了！';
+        if(seqPos===STEPS.length){if(!miss)score++;window.SpedTracker&&SpedTracker.item('把購物六個步驟排好順序','六個步驟順序正確',!miss);fb.textContent='六個步驟都排好了！';say('六個步驟都排好了');setTimeout(()=>{i++;render()},1400)}}
+      else{miss=true;window.SpedTracker&&SpedTracker.wrong('購物步驟：第'+(seqPos+1)+'步是什麼',STEPS[seqPos],STEPS[k],'步驟順序錯誤');beep(220);fb.className='fb no';fb.textContent=`再想想，第${seqPos+1}步是什麼呢？`}
+    });
+    return;
+  }
+  card.innerHTML=`<p class="q">${r.q}</p><div class="big">${r.big}</div><div class="opts">${r.opts.map(([e,t,c])=>`<button class="opt" data-c="${c}"><span class="emo">${e}</span>${t}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+  say(r.q.replace(/<[^>]+>/g,''));
+  let first=true;
+  card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    if(locked)return;const fb=document.getElementById('fb');
+    if(b.dataset.c==="1"){locked=true;b.classList.add('right');if(first)score++;window.SpedTracker&&SpedTracker.item(r.q,b.textContent,first);beep(660);fb.className='fb ok';fb.textContent='答對了！';say('答對了');setTimeout(()=>{i++;render()},1300)}
+    else{first=false;b.classList.add('wrong');window.SpedTracker&&SpedTracker.wrong(r.q,(card.querySelector('.opt[data-c="1"]')||{}).textContent,b.textContent,'選錯');beep(220);fb.className='fb no';fb.textContent='再試一次！'}
+  });
+}
+function restart(){i=0;score=0;render()}
+document.getElementById('restart').onclick=restart;
+render();
+</script>
+
+</body></html>

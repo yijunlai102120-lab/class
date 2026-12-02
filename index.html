@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>學習樂園</title>
+<script src="assets/config.js"></script>
+<style>
+:root{--bg:#FFF8EC;--ink:#2B2B2B;--muted:#7A6F63;--line:#F0DCC4;--card:#fff;--acc:#FF8A3D}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #3D8BFF;outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 90px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(30px,5vw,44px);margin:6px 0 2px;letter-spacing:2px}
+.sub{color:var(--muted);font-size:20px;margin:0 0 18px}
+.who{display:flex;align-items:center;gap:10px}
+.who .me{font-size:24px;font-weight:900;background:#fff;border:3px solid var(--line);border-radius:999px;padding:6px 18px}
+.btn{min-height:52px;border-radius:16px;border:3px solid var(--line);background:#fff;padding:0 18px;font-weight:800}
+.btn:active{transform:scale(.97)}
+/* 選名字 */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:10px}
+.name{background:#fff;border:4px solid var(--line);border-radius:24px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:170px;justify-content:center;transition:transform .12s}
+.name:hover{transform:translateY(-3px);border-color:#FFB067}
+.name .e{font-size:72px;line-height:1}
+.name .n{font-size:28px;font-weight:900}
+/* 分類 */
+.cats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.cat{min-height:56px;border-radius:999px;border:3px solid var(--line);background:#fff;padding:0 20px;font-size:20px;font-weight:900;display:flex;align-items:center;gap:6px}
+.cat[aria-pressed="true"]{color:#fff;border-color:transparent;background:var(--c,#FF8A3D)}
+h2{font-size:26px;margin:24px 0 10px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.game{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit;background:#fff;border:4px solid var(--line);border-radius:26px;padding:20px 12px 16px;min-height:200px;transition:transform .12s, box-shadow .12s}
+.game:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(160,110,40,.15)}
+.game .e{font-size:74px;line-height:1}
+.game .t{font-size:24px;font-weight:900;text-align:center}
+.game .band{position:absolute;inset:0 0 auto 0;height:12px;border-radius:22px 22px 0 0;background:var(--c)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tag{font-size:15px;font-weight:800;background:#FFF1DE;color:#A65A00;border-radius:999px;padding:2px 10px}
+.empty{color:var(--muted);font-size:20px;padding:20px;background:#fff;border-radius:18px;border:3px dashed var(--line)}
+footer{position:fixed;right:12px;bottom:10px}
+footer a{font-size:15px;color:var(--muted);background:rgba(255,255,255,.9);padding:8px 12px;border-radius:999px;text-decoration:none;border:2px solid var(--line)}
+@media (max-width:520px){.names{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.game{min-height:170px}.game .e{font-size:56px}.game .t{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<footer><a href="teacher.html">🔒 老師</a></footer>
+<script>
+(function(){
+"use strict";
+var C=window.SITE_CONFIG, app=document.getElementById("app");
+var KEY="sped.student";
+function get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function set(s){try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch(e){}}
+function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){if(k==="on")for(var ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else if(k==="style")e.style.cssText=attrs[k];else e.setAttribute(k,attrs[k]);}
+  [].concat(kids==null?[]:kids).forEach(function(c){e.append(c&&c.nodeType?c:document.createTextNode(c))});return e;}
+var voice=null;
+function pickVoice(){var v=(window.speechSynthesis&&speechSynthesis.getVoices())||[];voice=v.filter(function(x){return/zh[-_]TW/i.test(x.lang)})[0]||v.filter(function(x){return/^zh/i.test(x.lang)})[0]||null;}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function say(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";if(voice)u.voice=voice;u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+var catById={};C.categories.forEach(function(c){catById[c.id]=c});
+
+function pickName(){
+  document.title=C.title;
+  app.innerHTML="";
+  app.append(el("h1",{},C.title),el("p",{class:"sub"},C.subtitle||"請點你的名字"));
+  var g=el("div",{class:"names"});
+  C.students.forEach(function(s){
+    g.append(el("button",{class:"name",on:{click:function(){set(s);say(s.name+"，你好！");home();}}},[el("span",{class:"e","aria-hidden":"true"},s.emoji||"🙂"),el("span",{class:"n"},s.name)]));
+  });
+  app.append(g);
+}
+
+var curCat="mine";
+function matches(g,s){return !s||!s.level||g.levels.indexOf("全部")>=0||g.levels.indexOf(s.level)>=0;}
+function card(g){
+  var c=catById[g.cat]||{};
+  return el("a",{class:"game",href:"games/"+g.file,style:"--c:"+(c.color||"#FF8A3D"),on:{click:function(){say(g.title)}}},[
+    el("span",{class:"band"}),el("span",{class:"e","aria-hidden":"true"},g.emoji||"🎮"),el("span",{class:"t"},g.title),
+    el("span",{class:"tags"},g.levels.map(function(l){return el("span",{class:"tag"},l==="全部"?"可選程度":l)}))]);
+}
+function home(){
+  var s=get(); if(!s) return pickName();
+  document.title=C.title;
+  app.innerHTML="";
+  app.append(el("header",{},[
+    el("div",{},[el("h1",{},C.title)]),
+    el("div",{class:"who"},[el("span",{class:"me"},(s.emoji||"🙂")+" "+s.name),el("button",{class:"btn",on:{click:function(){set(null);pickName();}}},"換人")])
+  ]));
+  var cats=el("div",{class:"cats",role:"group","aria-label":"遊戲分類"});
+  var tabs=[{id:"mine",name:"我的關卡",emoji:"⭐",color:"#F0A400"}].concat(C.categories).concat([{id:"all",name:"全部",emoji:"🎮",color:"#555"}]);
+  tabs.forEach(function(t){
+    cats.append(el("button",{class:"cat","aria-pressed":String(curCat===t.id),style:"--c:"+t.color,on:{click:function(){curCat=t.id;say(t.name);home();}}},[t.emoji+" "+t.name]));
+  });
+  app.append(cats);
+  var list=C.games.filter(function(g){
+    if(curCat==="mine")return matches(g,s);
+    if(curCat==="all")return true;
+    return g.cat===curCat;
+  });
+  var t=tabs.filter(function(x){return x.id===curCat})[0];
+  app.append(el("h2",{},[t.emoji+" "+t.name]));
+  if(!list.length){app.append(el("div",{class:"empty"},"這裡還沒有遊戲喔"));return;}
+  var grid=el("div",{class:"grid"});list.forEach(function(g){grid.append(card(g))});app.append(grid);
+}
+home();
+})();
+</script>
+</body>
+</html>

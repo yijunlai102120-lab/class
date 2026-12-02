@@ -1,0 +1,102 @@
+<!doctype html><html><head><script src="../assets/config.js"></script><script src="../assets/tracker.js"></script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>購物步驟選選看 C版</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+/* Layout: stacked full-width answer bars (easy to hit, easy to scan top-to-bottom) + one giant switch zone */
+:root{
+  --bg:#EDF2F6; --paper:#FFFFFF; --ink:#18242C; --muted:#56656F; --blue:#1F5F8B; --on:#FFFFFF;
+  --hi:#FFC93C; --ok:#25804F; --no:#B93A2E; --line:#C9D5DE;
+  --f:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111A21;--paper:#1A2731;--ink:#E9F0F5;--muted:#9AABB7;--blue:#6FB3E0;--on:#0C151B;--hi:#FFC93C;--ok:#5BC489;--no:#EF7F72;--line:#2D3E4A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111A21;--paper:#1A2731;--ink:#E9F0F5;--muted:#9AABB7;--blue:#6FB3E0;--on:#0C151B;--hi:#FFC93C;--ok:#5BC489;--no:#EF7F72;--line:#2D3E4A;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,32px);margin:0;font-weight:900}
+.badge{background:var(--hi);color:#18242C;font-weight:700;padding:4px 12px;border-radius:4px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:18px}
+.bar label{display:flex;gap:8px;align-items:center}
+.bar input[type=checkbox]{width:26px;height:26px}
+.bar select{font-size:18px;font-family:var(--f);padding:4px}
+.prog{font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.q{font-size:clamp(22px,3.6vw,28px);font-weight:700;margin:0;text-wrap:balance}
+.hint{color:var(--muted);font-size:17px;margin:0}
+.opts{display:flex;flex-direction:column;gap:12px}
+button{font-family:var(--f);cursor:pointer}
+.opt{display:flex;align-items:center;gap:16px;text-align:left;font-size:24px;font-weight:700;padding:18px 20px;border-radius:12px;border:4px solid var(--line);background:var(--paper);color:var(--ink);min-height:84px}
+.opt .e{font-size:40px}
+.opt.cur{border-color:var(--hi);box-shadow:0 0 0 4px var(--hi)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}
+.opt.wrong{border-color:var(--no);opacity:.55}
+.fb{min-height:32px;font-size:22px;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.switch{font-size:24px;font-weight:900;padding:22px;border-radius:14px;border:0;background:var(--blue);color:var(--on)}
+.switch[hidden]{display:none}
+.ctl{font-size:20px;font-weight:700;padding:12px 22px;border-radius:10px;border:2px solid var(--blue);background:transparent;color:var(--blue);align-self:flex-end}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid var(--hi);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <header><h1>購物步驟選選看</h1><span class="badge">C版｜肢體障礙</span></header>
+  <div class="bar">
+    <label><input type="checkbox" id="scan"> 自動掃描（單鍵開關）</label>
+    <label>速度 <select id="spd"><option value="3000">慢（3秒）</option><option value="2000" selected>中（2秒）</option><option value="1500">快（1.5秒）</option></select></label>
+    <span class="prog" id="prog"></span>
+  </div>
+  <main class="card" id="card"></main>
+  <button class="ctl" id="restart">重新開始</button>
+</div>
+
+<script>
+// 操作方式：滑鼠/觸控點選；方向鍵上下移動、空白鍵或 Enter 確認；或開啟「自動掃描」後，任何按鍵/點大按鈕即選擇。沒有時間限制。
+const R=[
+ {q:"去商店買東西，第一步要做什麼？",o:[["📝","選擇想買的物品",1],["💰","先付錢",0],["👋","說再見",0]]},
+ {q:"拿好想要的東西後，要去哪裡？",o:[["🏠","直接回家",0],["🧾","前往收銀台",1],["🛝","去遊樂區",0]]},
+ {q:"在收銀台，想知道價錢要怎麼問？",o:[["❓","請問多少錢？",1],["🙊","什麼都不說",0],["📢","大聲叫店員",0]]},
+ {q:"店員說「30元」，你要做什麼？",o:[["🚶","拿了就走",0],["🪙","付30元",1],["🧸","再去拿玩具",0]]},
+ {q:"付完錢、拿到東西，最後要怎麼做？",o:[["👋","說謝謝、再見",1],["😠","把東西丟掉",0],["🧺","把籃子帶回家",0]]}
+];
+let i=0,score=0,cur=0,timer=null,locked=false,first=true;
+const card=document.getElementById('card'),scan=document.getElementById('scan'),spd=document.getElementById('spd');
+function tone(f){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.3);o.start();o.stop(a.currentTime+.3)}catch(e){}}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function opts(){return [...card.querySelectorAll('.opt')]}
+function mark(){opts().forEach((b,k)=>b.classList.toggle('cur',k===cur))}
+function stopScan(){clearInterval(timer);timer=null}
+function startScan(){stopScan();if(!scan.checked||i>=R.length)return;timer=setInterval(()=>{cur=(cur+1)%opts().length;mark();tone(440)},+spd.value)}
+function render(){
+  stopScan();locked=false;first=true;cur=0;
+  document.getElementById('prog').textContent=`${Math.min(i+1,R.length)} / ${R.length}`;
+  if(i>=R.length){window.SpedTracker&&SpedTracker.done(score,R.length,'答對題數');card.innerHTML=`<p class="q">全部完成！</p><p class="fb ok">答對 ${score} / ${R.length} 題</p>`;speak('全部完成');return}
+  const r=R[i];
+  card.innerHTML=`<p class="q">${r.q}</p><p class="hint">${scan.checked?'看到黃框框在想要的答案上，按任何鍵或下面的大按鈕':'點一下答案；或用 ↑↓ 移動、空白鍵確認'}</p>
+  <div class="opts">${r.o.map(([e,t,c])=>`<button class="opt" data-c="${c}"><span class="e">${e}</span>${t}</button>`).join('')}</div>
+  <div class="fb" id="fb"></div><button class="switch" id="sw" ${scan.checked?'':'hidden'}>按這裡選擇</button>`;
+  opts().forEach((b,k)=>b.onclick=()=>{cur=k;mark();choose()});
+  document.getElementById('sw').onclick=choose;
+  mark();speak(r.q);startScan();
+}
+function choose(){
+  if(locked||i>=R.length)return;
+  const b=opts()[cur],fb=document.getElementById('fb');
+  if(b.dataset.c==="1"){locked=true;stopScan();b.classList.add('right');if(first)score++;window.SpedTracker&&SpedTracker.item(R[i].q,b.textContent,first);tone(700);fb.className='fb ok';fb.textContent='答對了！';speak('答對了');setTimeout(()=>{i++;render()},1500)}
+  else{first=false;b.classList.add('wrong');window.SpedTracker&&SpedTracker.wrong(R[i].q,(document.querySelector('.opt[data-c="1"]')||{}).textContent,b.textContent,'選錯');tone(220);fb.className='fb no';fb.textContent='再試一次！'}
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.target.type==='checkbox')return;
+  if(scan.checked){if(e.key===' '||e.key==='Enter'){e.preventDefault();choose()}return}
+  if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();cur=(cur+1)%opts().length;mark()}
+  else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();cur=(cur-1+opts().length)%opts().length;mark()}
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();choose()}
+});
+scan.onchange=()=>{const sw=document.getElementById('sw');if(sw)sw.hidden=!scan.checked;startScan();render()};
+spd.onchange=startScan;
+document.getElementById('restart').onclick=()=>{i=0;score=0;render()};
+render();
+</script>
+
+</body></html>

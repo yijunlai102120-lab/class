@@ -1,0 +1,229 @@
+<!doctype html><html><head><script src="../assets/config.js"></script><script src="../assets/tracker.js"></script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>國慶挑戰賽（普通生版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+/* Layout: one centered play stage under a slim header strip; big tappable answer tiles below it. */
+:root{
+  --paper:#F5F7FB; --card:#FFFFFF; --ink:#15213B; --soft:#56627E; --line:#D3DAE8;
+  --red:#C3142F; --blue:#123B8F; --sky:#E4EBF8; --gold:#E2A21A; --good:#177A4A; --goodbg:#E3F4EA; --trybg:#FCEDEF;
+  --font-d:"Huninn","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --font-b:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --r:18px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0E1426; --card:#161E36; --ink:#EEF2FA; --soft:#A7B2CB; --line:#2C385A;
+  --red:#FF6175; --blue:#93B3FF; --sky:#1C2747; --gold:#F5C04A; --good:#5BD49A; --goodbg:#143326; --trybg:#3A1A22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0E1426; --card:#161E36; --ink:#EEF2FA; --soft:#A7B2CB; --line:#2C385A;
+  --red:#FF6175; --blue:#93B3FF; --sky:#1C2747; --gold:#F5C04A; --good:#5BD49A; --goodbg:#143326; --trybg:#3A1A22; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:18px;line-height:1.5;padding-inline:16px;padding-block:12px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-family:var(--font-d);font-size:clamp(22px,4vw,30px);margin:0;letter-spacing:.04em;text-wrap:balance}
+.brand .tag{font-size:13px;color:var(--soft);letter-spacing:.08em}
+.dots{display:flex;gap:8px;align-items:center}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:block}
+.dots i.done{background:var(--red);border-color:var(--red)}
+.dots i.now{border-color:var(--blue);box-shadow:0 0 0 3px var(--sky)}
+.stage{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
+.q{font-family:var(--font-d);font-size:clamp(24px,4.4vw,36px);margin:0;text-wrap:balance}
+.sub{color:var(--soft);margin:0}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;display:inline-flex;align-items:center;gap:6px}
+.ghost:hover{border-color:var(--blue)}
+.ghost[aria-pressed="false"]{opacity:.6}
+.primary{background:var(--blue);color:var(--paper);border:none;border-radius:999px;padding:14px 32px;font-size:22px;font-family:var(--font-d);letter-spacing:.06em}
+.primary:hover{filter:brightness(1.08)}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.opts{display:grid;gap:14px;width:100%}
+.opt{background:var(--paper);border:3px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:22px;font-family:var(--font-d);min-height:84px;justify-content:center;transition:transform .15s,border-color .15s}
+.opt:hover{border-color:var(--blue)}
+.opt svg{width:100%;max-width:150px;height:auto}
+.opt.yes{border-color:var(--good);background:var(--goodbg)}
+.opt.no{border-color:var(--red);background:var(--trybg);animation:shake .35s}
+.opt.scan{border-color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 35%,transparent);transform:scale(1.02)}
+.fb{min-height:1.6em;font-size:20px;margin:0;font-family:var(--font-d)}
+.fb.good{color:var(--good)} .fb.try{color:var(--red)}
+.hero svg{width:min(70vw,300px);height:auto}
+.end{display:flex;flex-direction:column;align-items:center;gap:14px}
+.big-num{font-family:var(--font-d);font-size:56px;color:var(--red);line-height:1}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes wave{0%,100%{transform:rotate(0) skewY(0)}25%{transform:rotate(-4deg) skewY(3deg)}75%{transform:rotate(4deg) skewY(-3deg)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+.waving{animation:wave .6s ease-in-out 4;transform-origin:left center}
+.popping{animation:pop .5s ease-in-out 3}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion: reduce){.waving,.popping,.opt.no{animation:none}}
+.flame{transition:opacity .4s}
+.out .flame{opacity:0}
+footer.note{font-size:13px;color:var(--soft);text-align:center}
+
+
+.opts{grid-template-columns:repeat(2,1fr)}
+@media (max-width:560px){.opts{grid-template-columns:1fr}}
+.bar{width:100%;height:12px;border-radius:99px;background:var(--sky);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);transition:width 1s linear}
+.bar.low i{background:var(--red)}
+.meta{display:flex;justify-content:space-between;width:100%;gap:10px;flex-wrap:wrap;font-size:16px;color:var(--soft);font-variant-numeric:tabular-nums}
+.score{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-family:var(--font-d);font-variant-numeric:tabular-nums}
+.chip.red{border-color:var(--red);color:var(--red)} .chip.blue{border-color:var(--blue);color:var(--blue)}
+.chip.turn{box-shadow:0 0 0 3px var(--sky)}
+.tl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:100%}
+.tl .opt{font-size:19px;position:relative}
+.tl .opt b{position:absolute;top:8px;left:10px;background:var(--red);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:16px}
+@media (max-width:560px){.tl{grid-template-columns:1fr}}
+.paint{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sw{width:64px;height:64px;border-radius:16px;border:3px solid var(--line);font-size:15px;font-family:var(--font-d);display:grid;place-items:end center;padding-bottom:4px}
+.sw[aria-pressed="true"]{outline:4px solid var(--gold);outline-offset:3px}
+.canvasflag{width:min(100%,420px);height:auto;border:2px solid var(--line);border-radius:6px}
+.canvasflag [data-r]{cursor:pointer}
+.setup{display:flex;flex-direction:column;gap:14px;align-items:center}
+.seg{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+.logo svg{width:56px;height:auto;display:block;border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div style="width:56px"><span class="logo"></span></div><div><h1>國慶挑戰賽</h1><div class="tag">普通生版．計時闖關</div></div></div>
+    <div class="dots" id="dots"></div>
+  </header>
+  <main class="stage" id="stage" aria-live="polite"></main>
+  <div class="ctrl"><button class="ghost" id="snd" aria-pressed="true"><span class="spk"></span><span> 聲音開</span></button><button class="ghost" id="restart">回到開頭</button></div>
+  <footer class="note">每關 30 秒。答對得 100 分，剩下的每一秒再加 3 分。兩隊模式時紅隊、藍隊輪流作答。</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 國旗與圖示（SVG） ---------- */
+function starPts(cx,cy,R,r,n){let p=[];for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;p.push((cx+rad*Math.cos(a)).toFixed(2)+','+(cy+rad*Math.sin(a)).toFixed(2))}return p.join(' ')}
+function flagSVG(cls=''){
+  return `<svg class="${cls}" viewBox="0 0 240 160" role="img" aria-label="中華民國國旗：青天白日滿地紅">
+  <rect width="240" height="160" fill="#C8102E"/><rect width="120" height="80" fill="#0B3A8C"/>
+  <polygon points="${starPts(60,40,30,17,12)}" fill="#fff"/><circle cx="60" cy="40" r="17" fill="#0B3A8C"/><circle cx="60" cy="40" r="15" fill="#fff"/></svg>`}
+const ICON={
+  flag:()=>flagSVG(),
+  blueflag:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="藍色星星旗"><rect width="240" height="160" fill="#2A7DE1"/><polygon points="${starPts(120,80,45,18,5)}" fill="#fff"/></svg>`,
+  greenflag:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="綠色條紋旗"><rect width="240" height="160" fill="#fff"/><rect width="240" height="53" fill="#2E9B57"/><rect y="107" width="240" height="53" fill="#2E9B57"/><circle cx="120" cy="80" r="16" fill="#F2B705"/></svg>`,
+  fireworks:()=>{let s='';const c=['var(--red)','var(--blue)','var(--gold)'];[[70,60,40],[170,55,34],[120,105,30]].forEach(([x,y,r],k)=>{for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`<line x1="${x+r*.35*Math.cos(a)}" y1="${y+r*.35*Math.sin(a)}" x2="${x+r*Math.cos(a)}" y2="${y+r*Math.sin(a)}" stroke="${c[k]}" stroke-width="5" stroke-linecap="round"/>`}});return `<svg viewBox="0 0 240 160" role="img" aria-label="煙火"><rect width="240" height="160" rx="16" fill="#101A3A"/>${s}</svg>`},
+  snow:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="下雪"><rect width="240" height="160" rx="16" fill="var(--sky)"/>${[[50,40],[120,70],[190,45],[80,115],[170,120]].map(([x,y])=>`<g stroke="var(--blue)" stroke-width="4" stroke-linecap="round"><line x1="${x-14}" y1="${y}" x2="${x+14}" y2="${y}"/><line x1="${x}" y1="${y-14}" x2="${x}" y2="${y+14}"/><line x1="${x-10}" y1="${y-10}" x2="${x+10}" y2="${y+10}"/><line x1="${x-10}" y1="${y+10}" x2="${x+10}" y2="${y-10}"/></g>`).join('')}</svg>`,
+  rainbow:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="彩虹"><rect width="240" height="160" rx="16" fill="var(--sky)"/>${['#E53935','#FB8C00','#FDD835','#43A047','#1E88E5','#8E24AA'].map((c,i)=>`<path d="M${30+i*12} 140 A${90-i*12} ${90-i*12} 0 0 1 ${210-i*12} 140" fill="none" stroke="${c}" stroke-width="12"/>`).join('')}</svg>`,
+  cake:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="生日蛋糕"><rect x="50" y="80" width="140" height="60" rx="10" fill="#F6C6D0"/><rect x="50" y="80" width="140" height="18" rx="9" fill="#fff"/><rect x="40" y="136" width="160" height="10" rx="5" fill="var(--soft)"/>${[85,120,155].map(x=>`<rect x="${x-4}" y="50" width="8" height="30" rx="3" fill="var(--blue)"/><ellipse class="flame" cx="${x}" cy="40" rx="7" ry="11" fill="var(--gold)"/>`).join('')}</svg>`,
+  school:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="上學"><rect x="50" y="60" width="140" height="80" fill="var(--sky)" stroke="var(--blue)" stroke-width="4"/><polygon points="40,62 120,20 200,62" fill="var(--blue)"/><rect x="105" y="100" width="30" height="40" fill="var(--blue)"/><rect x="65" y="78" width="24" height="20" fill="#fff" stroke="var(--blue)" stroke-width="3"/><rect x="151" y="78" width="24" height="20" fill="#fff" stroke="var(--blue)" stroke-width="3"/></svg>`,
+  bed:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="睡覺"><rect x="30" y="90" width="180" height="30" rx="8" fill="var(--blue)"/><rect x="30" y="60" width="16" height="80" fill="var(--soft)"/><rect x="194" y="80" width="16" height="60" fill="var(--soft)"/><rect x="50" y="74" width="44" height="20" rx="8" fill="var(--sky)" stroke="var(--blue)" stroke-width="3"/><text x="150" y="60" font-size="34" fill="var(--soft)" font-family="sans-serif">Z z</text></svg>`,
+  clap:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="拍手"><g fill="#F3C9A0" stroke="#B9835A" stroke-width="3"><rect x="70" y="40" width="50" height="90" rx="24" transform="rotate(-15 95 85)"/><rect x="120" y="40" width="50" height="90" rx="24" transform="rotate(15 145 85)"/></g>${[[60,40],[180,40],[120,22]].map(([x,y])=>`<line x1="${x}" y1="${y}" x2="${x+(x<120?-14:x>120?14:0)}" y2="${y-14}" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/>`).join('')}</svg>`,
+  note:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="唱國歌"><g fill="var(--blue)"><ellipse cx="90" cy="120" rx="20" ry="15"/><ellipse cx="160" cy="105" rx="20" ry="15"/><rect x="104" y="35" width="7" height="85"/><rect x="174" y="22" width="7" height="85"/><polygon points="104,35 181,22 181,40 104,53"/></g></svg>`,
+  pole:()=>`<svg viewBox="0 0 240 160" role="img" aria-label="升旗"><rect x="56" y="10" width="6" height="145" fill="var(--soft)"/><circle cx="59" cy="10" r="6" fill="var(--gold)"/><g transform="translate(62 18) scale(.5)">${flagSVG().replace(/<\/?svg[^>]*>/g,'')}</g><rect x="30" y="150" width="60" height="8" fill="var(--soft)"/></svg>`
+};
+const icon=k=>ICON[k]?ICON[k]():'';
+
+/* ---------- 聲音（Web Audio，需使用者先點擊） ---------- */
+let AC=null,soundOn=true;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.18,type='sine',when=0,vol=.18){const a=ac();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const sGood=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',i*.09));
+const sTry=()=>{tone(392,.2,'sine');tone(330,.25,'sine',.15)};
+const sTap=()=>tone(880,.08,'square',0,.06);
+function sBoom(){const a=ac();if(!a||!soundOn)return;const len=a.sampleRate*.6,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=a.createBufferSource(),g=a.createGain();g.gain.value=.35;s.buffer=b;s.connect(g).connect(a.destination);s.start();tone(1200,.5,'sine',.15,.05)}
+function speak(t){if(!soundOn)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- 煙火粒子 ---------- */
+const FX={c:null,x:null,p:[],on:false};
+function burst(x,y,n=70){if(reduce)return;if(!FX.c){FX.c=document.createElement('canvas');FX.c.id='fx';document.body.appendChild(FX.c);FX.x=FX.c.getContext('2d')}
+  FX.c.width=innerWidth;FX.c.height=innerHeight;const cs=getComputedStyle(document.documentElement),cols=['--red','--blue','--gold'].map(v=>cs.getPropertyValue(v).trim()).concat(['#ffffff']);
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*5;FX.p.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:60+Math.random()*30,c:cols[i%cols.length]})}
+  if(!FX.on){FX.on=true;requestAnimationFrame(tick)}}
+function tick(){const g=FX.x;g.clearRect(0,0,FX.c.width,FX.c.height);FX.p=FX.p.filter(p=>p.l>0);FX.p.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.vx*=.99;p.l--;g.globalAlpha=Math.min(1,p.l/40);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,3.2,0,7);g.fill()});g.globalAlpha=1;if(FX.p.length)requestAnimationFrame(tick);else{FX.on=false;g.clearRect(0,0,FX.c.width,FX.c.height)}}
+function celebrate(k=3){for(let i=0;i<k;i++)setTimeout(()=>burst(innerWidth*(.2+.6*Math.random()),innerHeight*(.2+.35*Math.random())),i*280)}
+
+function dots(el,n,cur){el.innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<cur?'done':i===cur?'now':''}"></i>`).join('');el.setAttribute('aria-label',`第 ${Math.min(cur+1,n)} 題，共 ${n} 題`)}
+const SPK=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+function soundToggle(btn){btn.addEventListener('click',()=>{soundOn=!soundOn;btn.setAttribute('aria-pressed',soundOn);btn.lastChild.textContent=soundOn?' 聲音開':' 聲音關';if(!soundOn)try{speechSynthesis.cancel()}catch(e){}})}
+
+document.querySelectorAll('.logo').forEach(e=>e.innerHTML=flagSVG());
+document.querySelectorAll('.spk').forEach(e=>e.outerHTML=SPK);
+
+const LIMIT=30;
+const R=[
+ {k:'mc',q:'1911 年 10 月 10 日發生了什麼事？',o:[['武昌起義',1],['中華民國成立'],['第一次放國慶煙火'],['國旗第一次升起']],ex:'1911 年 10 月 10 日武昌起義成功，所以後來把這一天訂為國慶日。中華民國成立是 1912 年 1 月 1 日。'},
+ {k:'tl',q:'依照時間先後，依序點選這四件事',items:[['1911 年 10 月 10 日','武昌起義'],['1912 年 1 月 1 日','中華民國成立'],['1912 年 10 月 10 日','第一次慶祝國慶'],['2026 年 10 月 10 日','民國 115 年國慶']],ex:'先有武昌起義，隔年元旦中華民國成立，同年 10 月 10 日第一次慶祝國慶。'},
+ {k:'paint',q:'幫國旗上色：先選顏色，再點國旗的區塊',ex:'青天（藍色）、白日（白色）、滿地紅（紅色）。'},
+ {k:'mc',q:'國旗上的白日有幾道光芒？代表什麼？',o:[['12 道，代表一天十二個時辰',1],['10 道，代表雙十節'],['8 道，代表八個方位'],['24 道，代表二十四小時']],ex:'12 道光芒代表一天的十二個時辰，也就是時時刻刻都要努力。'},
+ {k:'mc',q:'今年 2026 年是民國幾年？（提示：民國元年是 1912 年）',o:[['115 年',1],['114 年'],['116 年'],['113 年']],ex:'2026 − 1911 = 115。民國元年是 1912 年，所以要減 1911。'}
+];
+let teams=false,i=0,sc=[0,0],left=LIMIT,tm=null,locked=false;const st=$('#stage');
+function setup(){
+  clearInterval(tm);dots($('#dots'),R.length,-1);
+  st.innerHTML=`<div class="setup"><div class="hero">${flagSVG('waving')}</div><p class="q">五關國慶挑戰</p><p class="sub">選擇比賽方式</p>
+  <div class="seg"><button class="primary" id="solo">個人挑戰</button><button class="primary" id="duo" style="background:var(--red)">紅藍兩隊</button></div></div>`;
+  $('#solo').onclick=()=>start(false);$('#duo').onclick=()=>start(true);
+}
+function start(t){teams=t;i=0;sc=[0,0];ac();show()}
+const turn=()=>teams?i%2:0;
+function head(){return `<div class="meta"><span>第 ${i+1} 關／共 ${R.length} 關</span><span class="score">${teams?`<span class="chip red ${turn()===0?'turn':''}">紅隊 ${sc[0]}</span><span class="chip blue ${turn()===1?'turn':''}">藍隊 ${sc[1]}</span>`:`<span class="chip">得分 ${sc[0]}</span>`}</span><span id="sec">剩 ${LIMIT} 秒</span></div><div class="bar" id="bar"><i style="width:100%"></i></div>${teams?`<p class="sub">輪到 <b style="color:${turn()?'var(--blue)':'var(--red)'}">${turn()?'藍隊':'紅隊'}</b></p>`:''}`}
+function show(){
+  if(i>=R.length)return end();
+  dots($('#dots'),R.length,i);locked=false;const r=R[i];
+  let body='';
+  if(r.k==='mc')body=`<div class="opts">${shuffle(r.o).map(([t,ok])=>`<button class="opt" data-ok="${ok?1:0}">${t}</button>`).join('')}</div>`;
+  if(r.k==='tl')body=`<div class="tl">${shuffle(r.items.map((x,k)=>[...x,k])).map(([d,t,k])=>`<button class="opt" data-k="${k}"><span style="font-size:15px;color:var(--soft)">${d}</span><span>${t}</span></button>`).join('')}</div><div class="ctrl"><button class="ghost" id="clr">清除重排</button><button class="primary" id="chk">送出順序</button></div>`;
+  if(r.k==='paint')body=paintUI();
+  st.innerHTML=`${head()}<p class="q">${r.q}</p>${body}<p class="fb" id="fb"></p><div id="nx"></div>`;
+  if(r.k==='mc')st.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(locked)return;b.classList.add(b.dataset.ok==='1'?'yes':'no');finish(b.dataset.ok==='1')});
+  if(r.k==='tl')tlBind();
+  if(r.k==='paint')paintBind();
+  left=LIMIT;clearInterval(tm);tm=setInterval(()=>{left--;$('#sec').textContent=`剩 ${left} 秒`;const b=$('#bar');b.firstChild.style.width=(left/LIMIT*100)+'%';b.classList.toggle('low',left<=10);if(left<=10&&left>0)tone(660,.05,'square',0,.05);if(left<=0)finish(false,true)},1000);
+}
+function finish(ok,timeout){
+  if(locked)return;locked=true;clearInterval(tm);const r=R[i],fb=$('#fb');if(window.SpedTracker){ok?SpedTracker.item(r.q,r.ex,true):SpedTracker.fail(r.q,r.ex,timeout?'時間到':'答錯',timeout?'時間到':'答錯');}
+  st.querySelectorAll('button.opt,.sw,#chk,#clr').forEach(b=>b.disabled=true);
+  if(ok){const pts=100+left*3;sc[turn()]+=pts;fb.className='fb good';fb.textContent=`答對！+${pts} 分。${r.ex}`;sGood();celebrate(2)}
+  else{fb.className='fb try';fb.textContent=(timeout?'時間到！':'差一點！')+'正確答案：'+r.ex;sTry();
+    if(r.k==='mc')st.querySelectorAll('.opt[data-ok="1"]').forEach(b=>b.classList.add('yes'))}
+  $('#nx').innerHTML=`<button class="primary" id="next">${i===R.length-1?'看總成績':'下一關'}</button>`;$('#next').onclick=()=>{i++;show()};$('#next').focus();
+}
+/* 時間軸排序 */
+function tlBind(){let seq=[];const bs=[...st.querySelectorAll('.tl .opt')];
+  const draw=()=>bs.forEach(b=>{b.querySelector('b')?.remove();const p=seq.indexOf(+b.dataset.k);if(p>-1)b.insertAdjacentHTML('afterbegin',`<b>${p+1}</b>`)});
+  bs.forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(seq.includes(k))return;seq.push(k);sTap();draw()});
+  $('#clr').onclick=()=>{seq=[];draw()};
+  $('#chk').onclick=()=>{if(seq.length<4){$('#fb').className='fb try';$('#fb').textContent='四件事都要排進去喔！';return}finish(seq.every((k,n)=>k===n))};}
+/* 國旗上色 */
+const COLORS=[['紅','#C8102E'],['藍','#0B3A8C'],['白','#FFFFFF'],['黃','#F2B705'],['綠','#2E9B57']];
+function paintUI(){return `<div class="paint">${COLORS.map(([n,c])=>`<button class="sw" data-c="${c}" aria-pressed="false" style="background:${c};color:${n==='白'||n==='黃'?'#15213B':'#fff'}">${n}</button>`).join('')}</div>
+ <svg class="canvasflag" viewBox="0 0 240 160" role="img" aria-label="待上色的國旗"><rect data-r="地" width="240" height="160" fill="#E3E6EE" stroke="#9AA3B8" stroke-dasharray="4 3"/>
+ <g data-r="天"><rect width="120" height="80" fill="#C9CEDB" stroke="#9AA3B8" stroke-dasharray="4 3"/></g>
+ <g data-r="日"><polygon points="${starPts(60,40,30,17,12)}" fill="#F5F6F9" stroke="#9AA3B8"/><circle cx="60" cy="40" r="17" fill="#C9CEDB" class="ring"/><circle cx="60" cy="40" r="15" fill="#F5F6F9" stroke="#9AA3B8"/></g></svg>
+ <div class="ctrl"><button class="primary" id="chk">完成上色</button></div>`}
+function paintBind(){let cur=null;const got={};
+  st.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{st.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed','false'));s.setAttribute('aria-pressed','true');cur=s.dataset.c;sTap()});
+  st.querySelectorAll('[data-r]').forEach(g=>g.addEventListener('click',e=>{e.stopPropagation();if(locked)return;if(!cur){$('#fb').className='fb try';$('#fb').textContent='先選一個顏色！';return}
+    const r=g.dataset.r;got[r]=cur;sTap();
+    if(r==='地')g.setAttribute('fill',cur);
+    if(r==='天'){g.querySelector('rect').setAttribute('fill',cur);st.querySelector('.ring').setAttribute('fill',cur)}
+    if(r==='日'){g.querySelector('polygon').setAttribute('fill',cur);g.querySelector('circle:last-child').setAttribute('fill',cur)}}));
+  $('#chk').onclick=()=>finish(got['地']==='#C8102E'&&got['天']==='#0B3A8C'&&got['日']==='#FFFFFF');}
+function end(){window.SpedTracker&&SpedTracker.done(teams?('紅隊 '+sc[0]+'／藍隊 '+sc[1]):sc[0]+' 分','約 '+R.length*190+' 分',teams?'兩隊對戰':'個人挑戰');
+  clearInterval(tm);dots($('#dots'),R.length,R.length);
+  const res=teams?(sc[0]===sc[1]?'平手！兩隊都很厲害':(sc[0]>sc[1]?'紅隊獲勝！':'藍隊獲勝！')):'挑戰完成！';
+  st.innerHTML=`<div class="end"><div class="hero">${flagSVG('waving')}</div><p class="q">${res}</p>
+  ${teams?`<div class="score"><span class="chip red">紅隊 ${sc[0]}</span><span class="chip blue">藍隊 ${sc[1]}</span></div>`:`<div class="big-num">${sc[0]}</div><p class="sub">滿分約 ${R.length*190} 分</p>`}
+  <button class="primary" id="again">再挑戰一次</button></div>`;
+  sGood();celebrate(5);$('#again').onclick=setup;
+}
+$('#restart').onclick=setup;soundToggle($('#snd'));
+setup();
+
+</script>
+
+</body></html>

@@ -1,0 +1,101 @@
+<!doctype html><html><head><script src="../assets/config.js"></script><script src="../assets/tracker.js"></script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>超市預算大挑戰 D版</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=IBM+Plex+Mono:wght@600&display=swap">
+<style>
+/* Layout: shelf grid of priced items on the left, running receipt on the right; stacks on phones */
+:root{
+  --bg:#F1F4EE; --paper:#FFFFFF; --ink:#1E2622; --muted:#5E6A63; --green:#2F6B4F; --on:#FFFFFF;
+  --tag:#F2C14E; --red:#C2412D; --line:#D3DCD4;
+  --f:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif; --m:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--paper:#1B2420;--ink:#E7EEE9;--muted:#9AAAA1;--green:#6CC79A;--on:#0D1411;--tag:#E7B544;--red:#F08470;--line:#2D3A33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121815;--paper:#1B2420;--ink:#E7EEE9;--muted:#9AAAA1;--green:#6CC79A;--on:#0D1411;--tag:#E7B544;--red:#F08470;--line:#2D3A33;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,32px);margin:0;font-weight:900}
+.badge{background:var(--tag);color:#1E2622;font-weight:700;padding:4px 12px;border-radius:4px}
+.hud{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.hud .t{color:var(--red)}
+.mission{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font-size:20px;font-weight:700;margin:0}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;min-width:0}
+button{font-family:var(--f);cursor:pointer}
+.item{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font-size:17px;font-weight:700}
+.item .e{font-size:42px}
+.item .p{font-family:var(--m);background:var(--tag);color:#1E2622;padding:2px 8px;border-radius:3px}
+.item.in{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+.receipt{background:var(--paper);border:2px dashed var(--line);border-radius:6px;padding:16px;font-family:var(--m);display:flex;flex-direction:column;gap:6px;min-width:0}
+.receipt h2{font-family:var(--f);font-size:18px;margin:0 0 4px;letter-spacing:.1em}
+.ln{display:flex;justify-content:space-between;font-size:16px}
+.sum{border-top:2px solid var(--ink);padding-top:6px;font-size:18px}
+.chg{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-family:var(--f)}
+.chg input{font-family:var(--m);font-size:20px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.ctl{font-size:19px;font-weight:700;padding:12px 18px;border-radius:10px;border:0;background:var(--green);color:var(--on)}
+.ctl.ghost{background:transparent;border:2px solid var(--green);color:var(--green)}
+.fb{min-height:28px;font-weight:700;font-size:18px}
+.fb.ok{color:var(--green)}.fb.no{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.end{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:24px;text-align:center;font-size:20px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <header><h1>超市預算大挑戰</h1><span class="badge">D版｜普通生</span></header>
+  <div class="hud"><span id="lv"></span><span>分數 <b id="sc">0</b></span><span class="t">剩餘 <b id="tm">60</b> 秒</span></div>
+  <div id="game"></div>
+  <div class="row"><span class="fb" id="fb"></span><button class="ctl ghost" id="restart">重新開始</button></div>
+</div>
+
+<script>
+const SHELF=[["🥛","鮮奶",35],["🍞","吐司",28],["🍎","蘋果",15],["🍌","香蕉",12],["🥚","雞蛋一盒",49],["🧃","果汁",20],["🍪","餅乾",25],["🍙","飯糰",30],["🧻","衛生紙",65],["✏️","鉛筆",8]];
+// 每關：任務、預算、條件檢查器、時間
+const L=[
+ {m:"買「鮮奶」和「吐司」當早餐，付 100 元，算出找零。",pay:100,need:["鮮奶","吐司"],t:60},
+ {m:"買「蘋果」「香蕉」「果汁」各一樣，付 50 元，算出找零。",pay:50,need:["蘋果","香蕉","果汁"],t:60},
+ {m:"幫媽媽買「雞蛋一盒」和「衛生紙」，付 200 元，算出找零。",pay:200,need:["雞蛋一盒","衛生紙"],t:55},
+ {m:"有 100 元，挑 4 樣不同商品，總價最接近 100 但不超過，付 100 元。",pay:100,check:(c,s)=>c.length===4&&s<=100&&s>=90,t:70,tip:"總價要在 90～100 元之間"},
+ {m:"校外教學點心：飯糰、果汁、餅乾各一，三人分攤付 75 元，一人要出多少？（在找零欄填每人金額）",pay:75,need:["飯糰","果汁","餅乾"],per:3,t:70}
+];
+let lv=0,score=0,cart=[],left=0,tick=null;
+const g=document.getElementById('game'),fb=document.getElementById('fb');
+function tone(f){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),gn=a.createGain();o.frequency.value=f;o.connect(gn);gn.connect(a.destination);gn.gain.setValueAtTime(.12,a.currentTime);gn.gain.exponentialRampToValueAtTime(.001,a.currentTime+.3);o.start();o.stop(a.currentTime+.3)}catch(e){}}
+const sum=()=>cart.reduce((a,x)=>a+x[2],0);
+function draw(){
+  const L0=L[lv],s=sum();
+  g.innerHTML=`<p class="mission">任務 ${lv+1}：${L0.m}</p><div class="grid">
+  <div class="shelf">${SHELF.map((x,k)=>`<button class="item ${cart.includes(x)?'in':''}" data-k="${k}"><span class="e">${x[0]}</span>${x[1]}<span class="p">$${x[2]}</span></button>`).join('')}</div>
+  <div class="receipt"><h2>收 據</h2>${cart.map(x=>`<div class="ln"><span>${x[1]}</span><span>$${x[2]}</span></div>`).join('')||'<div class="ln"><span>（點左邊商品加入）</span></div>'}
+  <div class="ln sum"><span>合計</span><span>$${s}</span></div><div class="ln"><span>付款</span><span>$${L0.pay}</span></div>
+  <div class="chg"><label for="ans">${L0.per?'每人要出（元）':'找零（元）'}</label><input id="ans" inputmode="numeric" autocomplete="off"><button class="ctl" id="go">結帳</button></div></div></div>`;
+  g.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const x=SHELF[+b.dataset.k];const j=cart.indexOf(x);j>=0?cart.splice(j,1):cart.push(x);tone(520);const v=document.getElementById('ans').value;draw();document.getElementById('ans').value=v});
+  document.getElementById('go').onclick=check;
+  document.getElementById('ans').onkeydown=e=>{if(e.key==='Enter')check()};
+}
+function check(){
+  const L0=L[lv],s=sum(),a=+document.getElementById('ans').value;
+  let okCart=L0.need?(cart.length===L0.need.length&&L0.need.every(n=>cart.some(x=>x[1]===n))):L0.check(cart,s);
+  if(!okCart){window.__dErr=1;window.SpedTracker&&SpedTracker.wrong('第'+(lv+1)+'關'+' 挑商品',L0.tip||'任務指定的商品',cart.map(x=>x[1]).join('、'),'商品不符合任務');tone(200);fb.className='fb no';fb.textContent=L0.tip?`商品不符合條件：${L0.tip}`:'購物籃的商品和任務不一樣喔';return}
+  if(s>L0.pay){window.__dErr=1;window.SpedTracker&&SpedTracker.wrong('第'+(lv+1)+'關'+' 預算',L0.pay+' 元以內',s+' 元','超過預算');tone(200);fb.className='fb no';fb.textContent='錢不夠付！';return}
+  const want=L0.per?L0.pay/L0.per:L0.pay-s;
+  if(L0.per&&s!==L0.pay){window.__dErr=1;window.SpedTracker&&SpedTracker.wrong('第'+(lv+1)+'關'+' 總價',L0.pay+' 元',s+' 元','總價不正確');tone(200);fb.className='fb no';fb.textContent='商品總價要剛好是 75 元';return}
+  if(a!==want){window.__dErr=1;window.SpedTracker&&SpedTracker.wrong('第'+(lv+1)+'關'+' 算金額',want,a,'計算錯誤','購物籃合計 '+s+' 元');tone(200);fb.className='fb no';fb.textContent=`金額不對，再算一次（合計 ${s} 元）`;return}
+  window.SpedTracker&&SpedTracker.item('第'+(lv+1)+'關',want,!window.__dErr);window.__dErr=0;const gain=100+left*2;score+=gain;tone(780);fb.className='fb ok';fb.textContent=`過關！+${gain} 分（含時間獎勵）`;next();
+}
+function next(){clearInterval(tick);lv++;setTimeout(start,1200)}
+function start(){
+  cart=[];
+  document.getElementById('sc').textContent=score;
+  if(lv>=L.length){window.SpedTracker&&SpedTracker.done(score+' 分',L.length+' 關','普通生版總分');g.innerHTML=`<div class="end"><p style="font-size:28px;font-weight:900;margin:0 0 8px">挑戰完成</p>總分 <b>${score}</b> 分<p style="color:var(--muted)">雙人玩法：兩人輪流挑戰，比較總分。</p></div>`;document.getElementById('lv').textContent='全部完成';return}
+  document.getElementById('lv').textContent=`第 ${lv+1} / ${L.length} 關`;
+  left=L[lv].t;document.getElementById('tm').textContent=left;draw();
+  tick=setInterval(()=>{left--;document.getElementById('tm').textContent=left;if(left<=0){clearInterval(tick);window.SpedTracker&&SpedTracker.fail('第'+(lv+1)+'關','','時間到','時間到');window.__dErr=0;fb.className='fb no';fb.textContent='時間到！進入下一關';tone(180);next()}},1000);
+}
+document.getElementById('restart').onclick=()=>{clearInterval(tick);lv=0;score=0;fb.textContent='';start()};
+start();
+</script>
+
+</body></html>

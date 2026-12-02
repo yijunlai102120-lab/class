@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>老師後台｜學習紀錄</title>
+<script src="assets/config.js"></script>
+<style>
+:root{--bg:#FAF7F2;--ink:#2B2B2B;--muted:#6F665C;--line:#E8DDCD;--card:#fff;--acc:#E0701E;--ok:#2F9E5F;--bad:#D9443F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:18px max(3vw,14px) 60px}
+h1{font-size:28px;margin:4px 0}
+h2{font-size:20px;margin:22px 0 8px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:42px;border-radius:10px;border:2px solid var(--line);background:#fff;padding:0 14px;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select{min-height:42px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.gate{max-width:380px;margin:12vh auto;text-align:center}
+.gate input{width:100%;font-size:28px;text-align:center;letter-spacing:8px;margin:12px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-top:14px}
+.tab{border:0;background:none;padding:10px 14px;font-weight:800;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--acc);border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi b{display:block;font-size:28px}
+.tw{overflow-x:auto;background:#fff;border:2px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid #F0E8DC;text-align:left;vertical-align:top}
+th{background:#FFF4E6;position:sticky;top:0;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#FFFAF2}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:#F0E8DC;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 9px;background:#FFF1DE;color:#9A5200;white-space:nowrap}
+.pill.bad{background:#FDE4E3;color:#A8302C}.pill.ok{background:#DFF3E7;color:#1F6F42}
+.chosen{color:var(--bad);font-weight:700}.ans{color:var(--ok);font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tools a{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;color:inherit;font-weight:800}
+.note{font-size:14px;color:var(--muted)}
+.warn{background:#FFF6D6;border-color:#F2D57A}
+@media print{.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+"use strict";
+var C=window.SITE_CONFIG, app=document.getElementById("app");
+var KIND={start:"開始",leave:"離開",item:"作答",error:"選錯",response:"回應",summary:"完成"};
+var H=["時間","學生","學生代碼","遊戲","檔名","類型","題目","正確答案","學生作答","結果","錯誤類型","備註","程度","場次","事件ID"];
+function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){if(k==="on")for(var ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else if(k==="html")e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}
+  [].concat(kids==null?[]:kids).forEach(function(c){if(c==null)return;e.append(c.nodeType?c:document.createTextNode(c))});return e;}
+function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function pct(a,b){return b?Math.round(a/b*100):0}
+
+var state={source:C.sheetUrl?"sheet":"local",rows:[],student:"",game:"",days:"30",tab:"overview",err:"",loading:false};
+
+/* ---------- 密碼 ---------- */
+function gate(){
+  if(sessionStorage.getItem("sped.teacher")==="1")return main();
+  var inp=el("input",{type:"password",inputmode:"numeric",autocomplete:"off","aria-label":"老師密碼"});
+  function go(){if(inp.value===String(C.teacherPin)){sessionStorage.setItem("sped.teacher","1");main();}else{inp.value="";inp.placeholder="密碼不對";}}
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+  app.innerHTML="";
+  app.append(el("div",{class:"card gate"},[el("h1",{},"🔒 老師後台"),el("p",{class:"muted"},"請輸入密碼"),inp,el("button",{class:"btn pri",on:{click:go}},"進入"),el("p",{},el("a",{href:"index.html"},"← 回學生首頁"))]));
+  inp.focus();
+}
+
+/* ---------- 讀資料 ---------- */
+function fromLocal(){
+  return ls("sped.history",[]).map(function(e){return{t:new Date(e.t),student:e.student,game:e.game,kind:KIND[e.kind]||e.kind,q:e.q,answer:String(e.answer||""),chosen:String(e.chosen||""),result:e.result,type:e.type,note:e.note,level:e.level,sid:e.sid}});
+}
+function fromSheet(rows){
+  return rows.map(function(r){var t=new Date(String(r[0]).replace(/\//g,"-").replace(" ","T"));return{t:isNaN(t)?new Date(0):t,student:r[1],game:r[3],kind:r[5],q:r[6],answer:r[7],chosen:r[8],result:r[9],type:r[10],note:r[11],level:r[12],sid:r[13]}});
+}
+function load(){
+  state.err="";
+  if(state.source==="local"){state.rows=fromLocal();render();return;}
+  var key=ls("sped.readKey","");
+  if(!key){state.rows=[];state.err="請先輸入試算表讀取金鑰（就是 Apps Script 裡 READ_KEY 那串）。";render();return;}
+  state.loading=true;render();
+  fetch(C.sheetUrl+"?key="+encodeURIComponent(key)+"&limit=20000").then(function(r){return r.json()}).then(function(d){
+    state.loading=false;
+    if(!d.ok){state.err="讀取失敗："+(d.error||"未知錯誤");state.rows=[];}else state.rows=fromSheet(d.rows||[]);
+    render();
+  }).catch(function(e){state.loading=false;state.err="連不到試算表，請確認網址和部署設定。（"+e.message+"）";state.rows=[];render();});
+}
+
+function filtered(){
+  var since=state.days==="all"?0:Date.now()-Number(state.days)*86400000;
+  return state.rows.filter(function(r){return(!state.student||r.student===state.student)&&(!state.game||r.game===state.game)&&r.t.getTime()>=since});
+}
+function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i}).sort()}
+function fmt(d){if(!d||!d.getTime())return"";var p=function(n){return(n<10?"0":"")+n};return(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())}
+
+/* ---------- 畫面 ---------- */
+function main(){load();}
+function render(){
+  app.innerHTML="";
+  app.append(el("div",{class:"row",style:"justify-content:space-between"},[
+    el("div",{},[el("h1",{},"📊 學習紀錄後台"),el("div",{class:"muted"},C.title)]),
+    el("div",{class:"row noprint"},[el("a",{class:"btn",href:"index.html",style:"display:inline-flex;align-items:center;text-decoration:none"},"🏠 學生首頁"),el("button",{class:"btn",on:{click:function(){window.print()}}},"🖨️ 列印"),el("button",{class:"btn",on:{click:function(){sessionStorage.removeItem("sped.teacher");gate();}}},"登出")])
+  ]));
+
+  // 資料來源
+  var src=el("div",{class:"card noprint"});
+  var sel=el("select",{"aria-label":"資料來源",on:{change:function(){state.source=this.value;load();}}});
+  [["sheet","Google 試算表（全班、所有裝置）"],["local","只看這台裝置"]].forEach(function(o){var op=el("option",{value:o[0]},o[1]);if(o[0]===state.source)op.selected=true;if(o[0]==="sheet"&&!C.sheetUrl)op.disabled=true;sel.append(op)});
+  var r1=el("div",{class:"row"},[el("b",{},"資料來源"),sel]);
+  if(state.source==="sheet"){
+    var k=el("input",{type:"password",placeholder:"試算表讀取金鑰",value:ls("sped.readKey",""),style:"width:220px"});
+    r1.append(k,el("button",{class:"btn pri",on:{click:function(){lsSet("sped.readKey",k.value.trim());load();}}},"讀取"));
+  }else{
+    r1.append(el("button",{class:"btn",on:{click:function(){if(confirm("確定要清除這台裝置上的所有學習紀錄嗎？（試算表上的不受影響）")){localStorage.removeItem("sped.history");load();}}}},"清除這台裝置的紀錄"));
+  }
+  src.append(r1);
+  if(!C.sheetUrl)src.append(el("p",{class:"note"},"還沒設定 Google 試算表，所以紀錄只存在各自的平板上。設定方式請看 README 第三步。"));
+  var q=ls("sped.queue",[]);if(q.length)src.append(el("p",{class:"note"},"這台裝置還有 "+q.length+" 筆紀錄等網路送出。"));
+  app.append(src);
+  if(state.err)app.append(el("div",{class:"card warn"},state.err));
+  if(state.loading){app.append(el("p",{},"讀取中…"));return;}
+
+  // 篩選
+  var f=el("div",{class:"row noprint",style:"margin-top:6px"});
+  function mk(label,key,opts){var s=el("select",{"aria-label":label,on:{change:function(){state[key]=this.value;render();}}});opts.forEach(function(o){var op=el("option",{value:o[0]},o[1]);if(o[0]===state[key])op.selected=true;s.append(op)});return s;}
+  f.append(mk("學生","student",[["","全部學生"]].concat(uniq(state.rows.map(function(r){return r.student})).map(function(x){return[x,x]}))));
+  f.append(mk("遊戲","game",[["","全部遊戲"]].concat(uniq(state.rows.map(function(r){return r.game})).map(function(x){return[x,x]}))));
+  f.append(mk("期間","days",[["7","最近 7 天"],["30","最近 30 天"],["90","最近 90 天"],["all","全部"]]));
+  app.append(f);
+
+  var tabs=el("div",{class:"tabs noprint",role:"tablist"});
+  [["overview","學生總覽"],["errors","錯題與迷失概念"],["rounds","每輪成績"],["raw","原始紀錄"],["tools","老師工具"]].forEach(function(t){
+    tabs.append(el("button",{class:"tab",role:"tab","aria-selected":String(state.tab===t[0]),on:{click:function(){state.tab=t[0];render();}}},t[1]));
+  });
+  app.append(tabs);
+  var rows=filtered();
+  ({overview:overview,errors:errors,rounds:rounds,raw:raw,tools:tools})[state.tab](rows);
+}
+
+function overview(rows){
+  var items=rows.filter(function(r){return r.kind==="作答"});
+  var first=items.filter(function(r){return r.result==="第一次就對"}).length;
+  var wrongs=rows.filter(function(r){return r.kind==="選錯"||r.result==="答錯"});
+  app.append(el("div",{class:"kpis",style:"margin-top:12px"},[
+    kpi("遊戲次數",rows.filter(function(r){return r.kind==="開始"}).length),
+    kpi("完成題數",items.length),
+    kpi("第一次就答對",pct(first,items.length)+"%"),
+    kpi("選錯次數",wrongs.length)
+  ]));
+  var by={};
+  rows.forEach(function(r){var s=by[r.student]||(by[r.student]={n:0,items:0,first:0,wrong:0,resp:0,last:null,games:{}});
+    if(r.kind==="開始"){s.n++;s.games[r.game]=(s.games[r.game]||0)+1;}
+    if(r.kind==="作答"){s.items++;if(r.result==="第一次就對")s.first++;}
+    if(r.kind==="選錯"||r.result==="答錯")s.wrong++;
+    if(r.kind==="回應")s.resp++;
+    if(!s.last||r.t>s.last)s.last=r.t;});
+  var names=Object.keys(by).sort();
+  app.append(el("h2",{},"每位學生"));
+  if(!names.length){app.append(el("p",{class:"muted"},"這段期間還沒有紀錄。"));return;}
+  var tb=el("tbody");
+  names.forEach(function(n){var s=by[n],p=pct(s.first,s.items);
+    var fav=Object.keys(s.games).sort(function(a,b){return s.games[b]-s.games[a]}).slice(0,2).join("、");
+    tb.append(el("tr",{class:"click",title:"點一下只看這位學生",on:{click:function(){state.student=n;state.tab="errors";render();}}},[
+      el("td",{},el("b",{},n)),el("td",{class:"num"},s.n),el("td",{class:"num"},s.items),
+      el("td",{},el("div",{class:"row",style:"flex-wrap:nowrap"},[el("div",{class:"bar",style:"flex:1"},el("i",{style:"width:"+p+"%"})),el("span",{class:"num"},s.items?p+"%":"—")])),
+      el("td",{class:"num"},s.wrong),el("td",{class:"num"},s.resp||""),el("td",{},fav),el("td",{},fmt(s.last))]));});
+  app.append(el("div",{class:"tw"},el("table",{},[el("thead",{},el("tr",{},["學生","遊戲次數","完成題數","第一次就答對","選錯次數","重度版回應","最常玩","最近一次"].map(function(h){return el("th",{},h)}))),tb])));
+  app.append(el("p",{class:"note"},"點學生那一列，可以直接看他的錯題和迷失概念。"));
+}
+function kpi(l,v){return el("div",{class:"kpi"},[el("span",{class:"muted"},l),el("b",{},String(v))]);}
+
+function errors(rows){
+  var wr=rows.filter(function(r){return r.kind==="選錯"||r.result==="答錯"});
+  // 錯誤類型統計
+  var types={};wr.forEach(function(r){var t=r.type||"選錯";types[t]=(types[t]||0)+1});
+  var tk=Object.keys(types).sort(function(a,b){return types[b]-types[a]});
+  app.append(el("h2",{},"錯誤類型"+(state.student?"（"+state.student+"）":"")));
+  if(!tk.length){app.append(el("p",{class:"muted"},"這段期間沒有選錯的紀錄 🎉"));}
+  else{var max=types[tk[0]];var box=el("div",{class:"card"});
+    tk.forEach(function(t){box.append(el("div",{class:"row",style:"flex-wrap:nowrap;margin:4px 0"},[el("span",{style:"width:12em;flex:none"},t),el("div",{class:"bar",style:"flex:1;height:14px"},el("i",{style:"width:"+pct(types[t],max)+"%;background:#E0701E"})),el("span",{class:"num",style:"width:3em"},types[t])]))});
+    app.append(box);}
+
+  // 迷失概念：同一題、同一個錯誤選項，重複出現
+  var g={};
+  wr.forEach(function(r){var k=[r.game,r.q,r.answer,r.chosen].join("|");var x=g[k]||(g[k]={r:r,n:0,who:{},last:r.t});x.n++;x.who[r.student]=1;if(r.t>x.last)x.last=r.t;});
+  var list=Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return b.n-a.n});
+  app.append(el("h2",{},"可能的迷失概念（重複選錯同一個答案）"));
+  app.append(el("p",{class:"note"},"同一題重複選同一個錯的答案，通常不是不小心，而是有固定的錯誤想法，值得個別教學。"));
+  if(!list.length){app.append(el("p",{class:"muted"},"目前沒有。"));}
+  else{var tb=el("tbody");
+    list.slice(0,80).forEach(function(x){tb.append(el("tr",{},[el("td",{class:"num"},x.n>=2?el("span",{class:"pill bad"},x.n+" 次"):x.n+" 次"),el("td",{},x.r.game),el("td",{},x.r.q),el("td",{class:"ans"},x.r.answer),el("td",{class:"chosen"},x.r.chosen),el("td",{},x.r.type?el("span",{class:"pill"},x.r.type):""),el("td",{},Object.keys(x.who).join("、")),el("td",{},fmt(x.last))]))});
+    app.append(el("div",{class:"tw"},el("table",{},[el("thead",{},el("tr",{},["次數","遊戲","題目","正確答案","學生選了","錯誤類型","學生","最近"].map(function(h){return el("th",{},h)}))),tb])));}
+
+  // 需要加強的題目
+  var it={};rows.filter(function(r){return r.kind==="作答"}).forEach(function(r){var k=r.game+"|"+r.q;var x=it[k]||(it[k]={game:r.game,q:r.q,n:0,first:0});x.n++;if(r.result==="第一次就對")x.first++;});
+  var weak=Object.keys(it).map(function(k){return it[k]}).filter(function(x){return x.n>=2&&x.first/x.n<0.6}).sort(function(a,b){return a.first/a.n-b.first/b.n});
+  app.append(el("h2",{},"需要加強的題目（第一次就答對不到 6 成）"));
+  if(!weak.length){app.append(el("p",{class:"muted"},"目前沒有（同一題要做過 2 次以上才會列入）。"));return;}
+  var tb2=el("tbody");weak.slice(0,60).forEach(function(x){tb2.append(el("tr",{},[el("td",{},x.game),el("td",{},x.q),el("td",{class:"num"},x.first+" / "+x.n),el("td",{class:"num"},pct(x.first,x.n)+"%")]))});
+  app.append(el("div",{class:"tw"},el("table",{},[el("thead",{},el("tr",{},["遊戲","題目","第一次就對","比例"].map(function(h){return el("th",{},h)}))),tb2])));
+}
+
+function rounds(rows){
+  var s=rows.filter(function(r){return r.kind==="完成"}).sort(function(a,b){return b.t-a.t});
+  app.append(el("h2",{},"每輪成績"));
+  if(!s.length){app.append(el("p",{class:"muted"},"還沒有完成一整輪的紀錄。"));return;}
+  var tb=el("tbody");s.slice(0,300).forEach(function(r){tb.append(el("tr",{},[el("td",{},fmt(r.t)),el("td",{},r.student),el("td",{},r.game),el("td",{},r.level||""),el("td",{class:"num"},el("b",{},r.result)),el("td",{},r.note)]))});
+  app.append(el("div",{class:"tw"},el("table",{},[el("thead",{},el("tr",{},["時間","學生","遊戲","版本","成績","說明"].map(function(h){return el("th",{},h)}))),tb])));
+}
+
+function raw(rows){
+  var s=rows.slice().sort(function(a,b){return b.t-a.t});
+  app.append(el("div",{class:"row noprint",style:"margin-top:12px"},[el("button",{class:"btn pri",on:{click:function(){csv(s)}}},"⬇️ 下載 CSV（Excel 可開）"),el("span",{class:"note"},"共 "+s.length+" 筆，下面顯示最新 300 筆")]));
+  var tb=el("tbody");s.slice(0,300).forEach(function(r){
+    var cls=r.kind==="選錯"||r.result==="答錯"?"pill bad":(r.result==="第一次就對"?"pill ok":"pill");
+    tb.append(el("tr",{},[el("td",{},fmt(r.t)),el("td",{},r.student),el("td",{},r.game),el("td",{},el("span",{class:cls},r.kind)),el("td",{},r.q),el("td",{},r.answer),el("td",{},r.chosen),el("td",{},r.result),el("td",{},r.type),el("td",{},r.note)]))});
+  app.append(el("div",{class:"tw",style:"margin-top:10px"},el("table",{},[el("thead",{},el("tr",{},["時間","學生","遊戲","類型","題目","正確答案","學生作答","結果","錯誤類型","備註"].map(function(h){return el("th",{},h)}))),tb])));
+}
+function csv(rows){
+  var head=["時間","學生","遊戲","類型","題目","正確答案","學生作答","結果","錯誤類型","備註","程度"];
+  var esc=function(v){v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  var lines=[head.join(",")].concat(rows.map(function(r){return[fmt(r.t),r.student,r.game,r.kind,r.q,r.answer,r.chosen,r.result,r.type,r.note,r.level].map(esc).join(",")}));
+  var b=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=el("a",{href:URL.createObjectURL(b),download:"學習紀錄_"+new Date().toISOString().slice(0,10)+".csv"});document.body.append(a);a.click();a.remove();
+}
+function tools(){
+  app.append(el("h2",{},"老師工具"));
+  var g=el("div",{class:"tools"});(C.tools||[]).forEach(function(t){g.append(el("a",{href:t.file,target:"_blank",rel:"noopener"},[el("span",{style:"font-size:28px"},t.emoji||"🧰"),t.title]))});
+  app.append(g);
+  app.append(el("h2",{},"所有學生遊戲"));
+  var g2=el("div",{class:"tools"});C.games.forEach(function(t){g2.append(el("a",{href:"games/"+t.file,target:"_blank",rel:"noopener"},[el("span",{style:"font-size:28px"},t.emoji||"🎮"),t.title]))});
+  app.append(g2);
+  app.append(el("p",{class:"note"},"從這裡開遊戲會記成目前這台裝置選的學生（或「訪客」）。"));
+}
+gate();
+})();
+</script>
+</body>
+</html>

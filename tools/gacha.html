@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扭蛋題目機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 柑仔店門口的扭蛋機，熱鬧、可愛、給孩子按的
+   IDEA: 一台真的扭蛋機，玻璃球裡裝著題目扭蛋
+   PICTURE: 大大的紅色扭蛋機佔滿第一畫面，旋鈕就是按鈕
+   COLOUR and TYPE: 陽光黃底、扭蛋紅機身、彩色扭蛋；粉圓體 Huninn
+   LAYOUT: 標題小、機器置中、下方大按鈕；老師設定收在抽屜 */
+:root{color-scheme:light dark;--bg:light-dark(#ffd166,#1f1d3d);--dot:light-dark(#ffc23a,#2a2852);--ink:light-dark(#3a2a12,#fdf3dc);--red:#ef476f;--red2:#c9305a;--card:light-dark(#fff,#2b2950);--line:light-dark(#e9d9b8,#45427a);--soft:light-dark(#fff7e3,#26244a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(var(--dot) 3px,transparent 3.5px) 0 0/34px 34px;color:var(--ink);font:17px/1.55 Huninn,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,14px) 0}
+h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:.04em}
+.tbtn{min-height:44px;padding:8px 16px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700}
+.tbtn:focus-visible,.go:focus-visible,#knobWrap:focus-visible{outline:4px solid #118ab2;outline-offset:3px}
+main{display:flex;flex-direction:column;align-items:center;padding:6px 16px 28px}
+.machine{width:min(420px,88vw);height:auto;display:block;filter:drop-shadow(0 14px 0 rgba(0,0,0,.12))}
+.machine.shake{animation:shake .12s linear 9}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(5px) rotate(.6deg)}}
+.cap{transform-box:fill-box;transform-origin:center}
+.machine.shake .cap{animation:jig .25s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes jig{to{transform:translate(4px,-9px) rotate(28deg)}}
+#knob{transform-box:view-box;transform-origin:210px 330px}
+#knob.turn{transition:transform 1.1s cubic-bezier(.3,.1,.3,1);transform:rotate(360deg)}
+#outCap{opacity:0}
+#outCap.drop{animation:drop .55s cubic-bezier(.4,0,.6,1.4) forwards}
+@keyframes drop{0%{opacity:1;transform:translateY(-40px)}100%{opacity:1;transform:translateY(0)}}
+.go{margin-top:14px;min-height:72px;min-width:min(320px,88vw);border:0;border-radius:999px;background:var(--red);color:#fff;font-size:30px;font-weight:700;letter-spacing:.12em;box-shadow:0 7px 0 var(--red2);transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 var(--red2)}
+.go:disabled{opacity:.6}
+.count{margin:12px 0 0;font-size:18px;font-weight:700}
+/* reveal */
+.ov{position:fixed;inset:0;background:rgba(20,14,40,.62);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov.show{display:flex}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.bigcap{position:absolute;width:190px;height:190px;animation:popin .55s cubic-bezier(.3,1.6,.5,1) both}
+.bigcap .h{position:absolute;left:0;width:190px;height:95px;transition:transform .6s cubic-bezier(.5,-0.3,.6,1),opacity .6s}
+.bigcap .top{top:0;border-radius:95px 95px 0 0;background:var(--c);box-shadow:inset -14px 10px 0 rgba(255,255,255,.28);border-bottom:6px solid rgba(0,0,0,.12)}
+.bigcap .bot{bottom:0;border-radius:0 0 95px 95px;background:#fff;box-shadow:inset 10px -10px 0 rgba(0,0,0,.06)}
+.bigcap.wob{animation:wob .45s ease-in-out 2}
+.bigcap.open .top{transform:translate(-30px,-60vh) rotate(-40deg);opacity:0}
+.bigcap.open .bot{transform:translate(30px,60vh) rotate(30deg);opacity:0}
+@keyframes popin{from{transform:scale(.2) translateY(200px)}to{transform:none}}
+@keyframes wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}70%{transform:rotate(14deg)}}
+.card{position:relative;width:min(640px,94vw);max-height:92vh;overflow:auto;background:var(--card);border-radius:28px;padding:22px;text-align:center;border:6px solid var(--c,#ffca3a);box-shadow:0 14px 0 rgba(0,0,0,.18);transform:scale(.3);opacity:0;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .3s;display:none}
+.card.in{display:block;transform:none;opacity:1}
+.card img{display:block;margin:0 auto;max-width:100%;max-height:48vh;border-radius:16px;object-fit:contain}
+.card .q{margin:16px 0 4px;font-size:clamp(28px,6vw,46px);line-height:1.25;font-weight:700;text-wrap:balance}
+.card .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px}
+.card .row button{min-height:60px;padding:8px 26px;border-radius:999px;border:0;font-size:22px;font-weight:700}
+.say{background:#118ab2;color:#fff;box-shadow:0 5px 0 #0b6584}
+.ok{background:#06d6a0;color:#073b2e;box-shadow:0 5px 0 #04a07a}
+.empty .q{font-size:34px}
+/* teacher panel */
+.panel{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;overflow:auto}
+.panel.show{display:block}
+.pin{max-width:900px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:32px}
+.box{background:var(--card);border-radius:20px;padding:16px;margin-top:16px;border:3px solid var(--line)}
+.box h3{margin:0 0 10px;font-size:20px}
+.set{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}
+.set label{display:flex;align-items:center;gap:8px;min-height:44px}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--red)}
+input[type=range]{width:160px;accent-color:var(--red)}
+.qi{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:2px dashed var(--line)}
+.qi:first-of-type{border-top:0}
+.th{width:110px;height:110px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid var(--line);font-size:14px;text-align:center;padding:4px}
+.th img{width:100%;height:100%;object-fit:contain}
+.qi input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);margin-bottom:6px}
+.qi .btns{display:flex;flex-direction:column;gap:6px}
+.sm{min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);font-size:15px;white-space:nowrap}
+.sm.del{color:#c9305a}
+.add{width:100%;min-height:56px;margin-top:10px;border-radius:16px;border:3px dashed var(--red);background:transparent;color:var(--red);font-size:20px;font-weight:700}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}
+.hint{font-size:14px;opacity:.8;margin:6px 0 0}
+.msg{min-height:22px;font-size:15px;font-weight:700;color:#118ab2}
+@media(max-width:600px){.qi{grid-template-columns:84px minmax(0,1fr)}.th{width:84px;height:84px}.qi .btns{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>扭蛋題目機</h1>
+  <button class="tbtn" id="openSet" aria-label="開啟老師設定">老師設定</button>
+</header>
+<main>
+  <svg class="machine" id="machine" viewBox="0 0 420 520" role="img" aria-label="扭蛋機">
+    <defs>
+      <clipPath id="gc"><circle cx="210" cy="170" r="140"/></clipPath>
+      <radialGradient id="glass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".6" stop-color="#e6f6ff" stop-opacity=".7"/><stop offset="1" stop-color="#bfe3f5" stop-opacity=".85"/></radialGradient>
+    </defs>
+    <rect x="150" y="18" width="120" height="22" rx="11" fill="#c9305a"/>
+    <circle cx="210" cy="170" r="146" fill="#c9305a"/>
+    <circle cx="210" cy="170" r="140" fill="url(#glass)"/>
+    <g clip-path="url(#gc)" id="caps"></g>
+    <path d="M110 80a120 120 0 0 1 70-42" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".85"/>
+    <path d="M96 112a120 120 0 0 1 6-12" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".85"/>
+    <rect x="70" y="290" width="280" height="40" rx="10" fill="#c9305a"/>
+    <path d="M78 320h264l-14 182a14 14 0 0 1-14 13H106a14 14 0 0 1-14-13z" fill="#ef476f"/>
+    <path d="M100 330h20l-10 170h-10z" fill="#fff" opacity=".18"/>
+    <rect x="120" y="296" width="180" height="26" rx="13" fill="#ffd166"/>
+    <text x="210" y="315" text-anchor="middle" font-size="17" font-weight="700" fill="#7a2140" font-family="Huninn,'Noto Sans TC',sans-serif">題目扭蛋 一次一顆</text>
+    <rect x="96" y="420" width="104" height="70" rx="14" fill="#3a1424"/>
+    <rect x="102" y="426" width="92" height="22" rx="8" fill="#5a2338"/>
+    <g id="outCap"><circle cx="148" cy="466" r="20" fill="#fff"/><path d="M128 466a20 20 0 0 1 40 0z" id="outTop" fill="#ffca3a"/></g>
+    <rect x="236" y="430" width="70" height="52" rx="10" fill="#c9305a"/>
+    <rect x="252" y="446" width="38" height="8" rx="4" fill="#3a1424"/>
+    <g id="knobWrap" tabindex="0" role="button" aria-label="轉動扭蛋機" style="cursor:pointer">
+      <circle cx="210" cy="372" r="46" fill="#c9305a"/>
+      <g id="knob" style="transform-origin:210px 368px">
+        <circle cx="210" cy="368" r="44" fill="#ffd166" stroke="#fff" stroke-width="6"/>
+        <rect x="200" y="330" width="20" height="76" rx="10" fill="#fff"/>
+        <circle cx="210" cy="368" r="9" fill="#ef476f"/>
+      </g>
+    </g>
+  </svg>
+  <button class="go" id="go">轉一下！</button>
+  <p class="count" id="count"></p>
+</main>
+
+<div class="ov" id="ov" aria-live="polite">
+  <div class="bigcap" id="bigcap"><div class="h top"></div><div class="h bot"></div></div>
+  <div class="card" id="card"></div>
+</div>
+<canvas id="fx"></canvas>
+
+<section class="panel" id="panel" aria-label="老師設定">
+  <div class="pin">
+    <div class="ph"><h2>老師設定</h2><button class="tbtn" id="closeSet">完成，回到扭蛋機</button></div>
+    <div class="box">
+      <h3>遊戲設定</h3>
+      <div class="set">
+        <label><input type="checkbox" id="noRep"> 不重複（抽完才重來）</label>
+        <label><input type="checkbox" id="auto"> 打開扭蛋自動念題目</label>
+        <label><input type="checkbox" id="snd"> 音效</label>
+        <label>語速 <input type="range" id="rate" min="0.5" max="1.4" step="0.1"> <span id="rateV"></span></label>
+        <button class="sm" id="refill">重新裝滿扭蛋</button>
+      </div>
+      <p class="hint" id="voiceInfo"></p>
+    </div>
+    <div class="box">
+      <h3>題目扭蛋（<span id="qn"></span> 顆）</h3>
+      <p class="hint">「題目文字」顯示在畫面上；「念出來的話」可留空，留空就念題目文字。只放圖片、文字留空也可以。圖片可用電腦檔案或平板相機拍照。</p>
+      <div id="list"></div>
+      <button class="add" id="add">＋ 新增一顆題目扭蛋</button>
+    </div>
+    <div class="box">
+      <h3>備份與搬移題目</h3>
+      <p class="hint">題目存在這台裝置的瀏覽器裡。要換電腦或平板用，先按「複製題目備份」，貼到記事本或雲端保存；到新裝置貼進下方框，再按「匯入」。</p>
+      <div class="set" style="margin:8px 0"><button class="sm" id="exp">複製題目備份</button><button class="sm" id="imp">匯入下方的題目</button><button class="sm del" id="reset">恢復範例題目</button></div>
+      <textarea id="io" placeholder="把題目備份貼在這裡，再按「匯入下方的題目」"></textarea>
+      <p class="msg" id="msg"></p>
+    </div>
+  </div>
+</section>
+
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const svg=s=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>${s}</svg>`);
+const SAMPLE=[
+ {t:'這是什麼水果？',s:'',img:svg("<path d='M100 60c-20-14-62-12-66 32-4 46 30 86 52 86 8 0 10-4 14-4s6 4 14 4c22 0 56-40 52-86-4-44-46-46-66-32z' fill='#e63946'/><path d='M100 62c0-16 4-28 12-36' stroke='#6b3e1e' stroke-width='7' fill='none' stroke-linecap='round'/><path d='M108 44c10-18 34-20 42-14-6 14-26 22-42 14z' fill='#3fa34d'/><ellipse cx='68' cy='96' rx='10' ry='20' fill='#fff' opacity='.35'/>")},
+ {t:'香蕉是什麼顏色？',s:'',img:svg("<path d='M40 56c8 74 70 116 132 94 8-3 7-13-1-14-52 9-98-26-112-82-3-11-21-9-19 2z' fill='#ffd23f' stroke='#c99a00' stroke-width='4'/><path d='M40 56l-6-14 14-2 3 12z' fill='#6b4a12'/>")},
+ {t:'這是什麼交通工具？',s:'',img:svg("<path d='M58 102l20-34h50l24 34z' fill='#2a7de1'/><rect x='28' y='100' width='146' height='46' rx='12' fill='#2a7de1'/><path d='M74 100l12-24h16v24zM110 100v-24h14l16 24z' fill='#cfe8ff'/><circle cx='64' cy='148' r='18' fill='#222'/><circle cx='64' cy='148' r='7' fill='#bbb'/><circle cx='140' cy='148' r='18' fill='#222'/><circle cx='140' cy='148' r='7' fill='#bbb'/><rect x='162' y='112' width='12' height='10' rx='3' fill='#ffd166'/>")},
+ {t:'下雨天要帶什麼？',s:'下雨天，要帶什麼出門呢？',img:svg("<path d='M28 108a72 72 0 0 1 144 0c-8-10-20-10-28 0-8-10-20-10-29 0-8-10-21-10-30 0-8-10-21-10-29 0-8-10-20-10-28 0z' fill='#9b5de5'/><path d='M100 108v52a14 14 0 0 1-28 0' stroke='#333' stroke-width='7' fill='none' stroke-linecap='round'/><path d='M100 36v-12' stroke='#333' stroke-width='6' stroke-linecap='round'/><g fill='#4cc9f0'><path d='M40 140q6 10 0 16q-6-6 0-16z'/><path d='M160 130q6 10 0 16q-6-6 0-16z'/><path d='M140 170q6 10 0 16q-6-6 0-16z'/></g>")},
+ {t:'數一數，有幾顆球？',s:'',img:svg("<circle cx='50' cy='110' r='30' fill='#ff595e'/><circle cx='100' cy='110' r='30' fill='#1982c4'/><circle cx='150' cy='110' r='30' fill='#8ac926'/><g fill='#fff' opacity='.4'><circle cx='40' cy='98' r='8'/><circle cx='90' cy='98' r='8'/><circle cx='140' cy='98' r='8'/></g>")},
+ {t:'太陽出來了，是白天還是晚上？',s:'',img:svg("<circle cx='100' cy='100' r='70' fill='none' stroke='#ff9f1c' stroke-width='16' stroke-dasharray='16 20.6'/><circle cx='100' cy='100' r='46' fill='#ffd23f'/><circle cx='86' cy='94' r='5' fill='#6b3e1e'/><circle cx='114' cy='94' r='5' fill='#6b3e1e'/><path d='M84 112q16 14 32 0' stroke='#6b3e1e' stroke-width='5' fill='none' stroke-linecap='round'/>")}
+];
+const COLORS=['#ff595e','#ffca3a','#8ac926','#1982c4','#6a4c93','#ff8fab','#2ec4b6','#ff9f1c'];
+const KEY='gacha-questions-v1';
+const fresh=()=>({qs:JSON.parse(JSON.stringify(SAMPLE)),noRep:true,auto:true,snd:true,rate:0.9,used:[]});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.qs))S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){flash('儲存空間不夠了：請刪掉幾張圖片或換小一點的圖。');return false}};
+const flash=t=>{$('#msg').textContent=t;setTimeout(()=>{if($('#msg').textContent===t)$('#msg').textContent=''},5000)};
+
+/* ---------- 機器 ---------- */
+const pool=()=>S.qs.map((_,i)=>i).filter(i=>!S.noRep||!S.used.includes(i));
+function drawCaps(){
+  const n=Math.min(Math.max(pool().length,0),16);
+  let h='';const rnd=mulberry(n*7+3);
+  for(let i=0;i<n;i++){
+    const row=Math.floor(i/5),col=i%5;
+    const x=118+col*46+(row%2?23:0)+(rnd()*10-5),y=270-row*40-(rnd()*8);
+    const c=COLORS[i%COLORS.length],a=Math.round(rnd()*360);
+    h+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})"><g class="cap" style="--d:${(rnd()*.25).toFixed(2)}s"><circle r="21" fill="#fff"/><path d="M-21 0a21 21 0 0 1 42 0z" fill="${c}"/><circle r="21" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><ellipse cx="-8" cy="-11" rx="6" ry="3.5" fill="#fff" opacity=".55"/></g></g>`;
+  }
+  $('#caps').innerHTML=h;
+  const left=pool().length,all=S.qs.length;
+  $('#count').textContent=all?(S.noRep?`還有 ${left} 顆扭蛋 ／ 共 ${all} 顆`:`共 ${all} 顆扭蛋，可以重複抽`):'還沒有題目，請按「老師設定」新增';
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- 音效 ---------- */
+let AC;
+const ac=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+function tone(f,t0,d,type='sine',v=.25,f2){const a=ac();if(!a||!S.snd)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);g.gain.setValueAtTime(v,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.02)}
+const sTick=()=>{for(let i=0;i<8;i++)tone(1400-i*40,i*.13,.04,'square',.08)};
+const sThunk=()=>{tone(180,0,.25,'sine',.45,55);tone(260,.18,.12,'triangle',.15,120)};
+const sPop=()=>{tone(300,0,.18,'triangle',.35,1100);const a=ac();if(!a||!S.snd)return;const b=a.createBuffer(1,a.sampleRate*.12,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=a.createBufferSource(),g=a.createGain();g.gain.value=.25;s.buffer=b;s.connect(g).connect(a.destination);s.start()};
+const sSparkle=()=>{[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.08+i*.09,.5,'triangle',.16));[2093,2637,3136].forEach((f,i)=>tone(f,.6+i*.07,.35,'sine',.07))};
+
+/* ---------- 語音 ---------- */
+let voices=[];
+const pickVoice=()=>voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang)&&/Taiwan|台灣|國語|Mandarin/i.test(v.name))||voices.find(v=>/^zh/i.test(v.lang)&&!/HK|yue/i.test(v.lang))||null;
+function loadVoices(){if(!('speechSynthesis' in window)){$('#voiceInfo').textContent='這個瀏覽器不支援語音朗讀，建議使用 Chrome、Edge 或 iPad 的 Safari。';return}voices=speechSynthesis.getVoices();const v=pickVoice();$('#voiceInfo').textContent=v?`朗讀聲音：${v.name}（${v.lang}）`:'找不到中文（台灣）語音，會用系統預設聲音朗讀；可在裝置的語音設定加裝「中文（台灣）」。'}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(t){if(!t||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';const v=pickVoice();if(v)u.voice=v;u.rate=S.rate;u.pitch=1.05;speechSynthesis.speak(u)}
+
+/* ---------- 星星特效 ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+function fit(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+addEventListener('resize',fit);fit();
+function burst(){
+  const W=innerWidth,H=innerHeight,cols=['#ffd23f','#ff8fab','#4cc9f0','#ffffff','#8ac926','#ff9f1c'];
+  for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,sp=4+Math.random()*9;parts.push({x:W/2,y:H/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3,r:8+Math.random()*14,rot:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%cols.length],life:1,dec:.008+Math.random()*.01})}
+  for(let i=0;i<24;i++)parts.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:-.3,r:6+Math.random()*10,rot:0,vr:.05,c:'#fff7b0',life:1,dec:.006,tw:Math.random()*6});
+  if(!raf)loop();
+}
+function star(x,y,r,rot){cx.beginPath();for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=rot+i*Math.PI/5-Math.PI/2;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath();cx.fill()}
+function loop(){
+  const d=devicePixelRatio;cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>p.life>0);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;if(p.tw===undefined){p.vy+=.18;p.vx*=.99}p.rot+=p.vr;p.life-=p.dec;cx.globalAlpha=Math.max(0,p.tw!==undefined?p.life*(.5+.5*Math.sin(p.life*30+p.tw)):p.life);cx.fillStyle=p.c;star(p.x,p.y,p.r,p.rot)}
+  cx.globalAlpha=1;
+  raf=parts.length?requestAnimationFrame(loop):0;if(!raf)cx.clearRect(0,0,innerWidth,innerHeight);
+}
+
+/* ---------- 扭蛋流程 ---------- */
+let busy=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function spin(){
+  if(busy)return;ac();
+  const p=pool();
+  if(!S.qs.length){openSet();return}
+  if(!p.length){showEmpty();return}
+  busy=true;$('#go').disabled=true;
+  const idx=p[Math.floor(Math.random()*p.length)],color=COLORS[Math.floor(Math.random()*COLORS.length)];
+  const m=$('#machine'),k=$('#knob');
+  m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');
+  k.classList.add('turn');sTick();
+  setTimeout(()=>{$('#outTop').setAttribute('fill',color);const o=$('#outCap');o.classList.remove('drop');void o.getBBox();o.classList.add('drop');sThunk()},1150);
+  setTimeout(()=>{k.classList.remove('turn');m.classList.remove('shake');reveal(idx,color)},1900);
+}
+function reveal(idx,color){
+  const q=S.qs[idx],ov=$('#ov'),bc=$('#bigcap'),cd=$('#card');
+  if(S.noRep&&!S.used.includes(idx)){S.used.push(idx);save()}
+  ov.style.setProperty('--c',color);bc.style.setProperty('--c',color);cd.style.setProperty('--c',color);
+  bc.className='bigcap';bc.style.display='block';cd.className='card';
+  cd.innerHTML=(q.img?`<img src="${esc(q.img)}" alt="${esc(q.t||'題目圖片')}">`:'')+(q.t?`<p class="q">${esc(q.t)}</p>`:'')+`<div class="row"><button class="say" id="sayBtn">再聽一次</button><button class="ok" id="okBtn">收起來</button></div>`;
+  ov.classList.add('show');
+  setTimeout(()=>bc.classList.add('wob'),550);
+  setTimeout(()=>{bc.classList.add('open');sPop();sSparkle();burst();cd.classList.add('in');
+    $('#sayBtn').onclick=()=>speak(q.s||q.t);$('#okBtn').onclick=closeReveal;$('#okBtn').focus({preventScroll:true});
+    if(S.auto)setTimeout(()=>speak(q.s||q.t),450)},1500);
+  setTimeout(()=>{bc.style.display='none'},2200);
+}
+function showEmpty(){
+  const ov=$('#ov'),cd=$('#card');$('#bigcap').style.display='none';
+  cd.className='card empty';cd.style.setProperty('--c','#06d6a0');
+  cd.innerHTML=`<p class="q">扭蛋都抽完了！<br>你好棒！</p><div class="row"><button class="ok" id="fill">重新裝滿扭蛋</button><button class="say" id="okBtn">先休息</button></div>`;
+  ov.classList.add('show');requestAnimationFrame(()=>cd.classList.add('in'));sSparkle();burst();speak('扭蛋都抽完了，你好棒！');
+  $('#fill').onclick=()=>{S.used=[];save();drawCaps();closeReveal()};$('#okBtn').onclick=closeReveal;busy=true;
+}
+function closeReveal(){
+  $('#ov').classList.remove('show');$('#card').className='card';$('#outCap').classList.remove('drop');
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  busy=false;$('#go').disabled=false;drawCaps();$('#go').focus({preventScroll:true});
+}
+$('#go').onclick=spin;
+const kw=$('#knobWrap');kw.addEventListener('click',spin);kw.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();spin()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('show'))closeReveal()});
+
+/* ---------- 老師設定 ---------- */
+let pickFor=-1;
+function openSet(){renderList();$('#noRep').checked=S.noRep;$('#auto').checked=S.auto;$('#snd').checked=S.snd;$('#rate').value=S.rate;$('#rateV').textContent=S.rate.toFixed(1);loadVoices();$('#panel').classList.add('show');document.body.style.overflow='hidden'}
+function closeSet(){$('#panel').classList.remove('show');document.body.style.overflow='';drawCaps()}
+$('#openSet').onclick=openSet;$('#closeSet').onclick=closeSet;
+$('#noRep').onchange=e=>{S.noRep=e.target.checked;save()};
+$('#auto').onchange=e=>{S.auto=e.target.checked;save()};
+$('#snd').onchange=e=>{S.snd=e.target.checked;save()};
+$('#rate').oninput=e=>{S.rate=+e.target.value;$('#rateV').textContent=S.rate.toFixed(1);save()};
+$('#refill').onclick=()=>{S.used=[];save();flash('扭蛋已經裝滿了！')};
+function renderList(){
+  const L=$('#list');L.innerHTML='';$('#qn').textContent=S.qs.length;
+  S.qs.forEach((q,i)=>{
+    const d=document.createElement('div');d.className='qi';
+    d.innerHTML=`<div class="th">${q.img?'<img alt="">':'還沒有圖片'}</div><div><input type="text" class="t" placeholder="題目文字（例：這是什麼水果？）"><input type="text" class="s" placeholder="念出來的話（可留空）"></div><div class="btns"><button class="sm pic">${q.img?'換圖片':'加圖片'}</button>${q.img?'<button class="sm rm">拿掉圖片</button>':''}<button class="sm try">試聽</button><button class="sm del">刪除</button></div>`;
+    if(q.img)d.querySelector('img').src=q.img;
+    const t=d.querySelector('.t'),s=d.querySelector('.s');t.value=q.t||'';s.value=q.s||'';
+    t.oninput=()=>{q.t=t.value;save()};s.oninput=()=>{q.s=s.value;save()};
+    d.querySelector('.pic').onclick=()=>{pickFor=i;$('#file').value='';$('#file').click()};
+    const rm=d.querySelector('.rm');if(rm)rm.onclick=()=>{q.img='';save();renderList()};
+    d.querySelector('.try').onclick=()=>speak(q.s||q.t);
+    d.querySelector('.del').onclick=()=>{if(d.dataset.sure){S.qs.splice(i,1);S.used=S.used.filter(u=>u!==i).map(u=>u>i?u-1:u);save();renderList()}else{d.dataset.sure=1;d.querySelector('.del').textContent='再按一次確定刪除';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.querySelector('.del').textContent='刪除'}},3000)}};
+    L.appendChild(d);
+  });
+}
+$('#add').onclick=()=>{S.qs.push({t:'',s:'',img:''});save();renderList();const ins=$('#list').querySelectorAll('.t');ins[ins.length-1].focus()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f||pickFor<0)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=720,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);S.qs[pickFor].img=c.toDataURL('image/jpeg',.82);save();renderList()};im.onerror=()=>flash('這張圖片打不開，請換一張。');im.src=fr.result};fr.readAsDataURL(f)};
+$('#exp').onclick=async()=>{const txt=JSON.stringify({qs:S.qs});$('#io').value=txt;try{await navigator.clipboard.writeText(txt);flash('已複製！貼到記事本或雲端保存就好。')}catch(e){$('#io').select();flash('已放進下方框，請按 Ctrl+C（或長按）複製。')}};
+$('#imp').onclick=()=>{try{const d=JSON.parse($('#io').value);const qs=(d.qs||d).filter(q=>q&&typeof q==='object').map(q=>({t:String(q.t||''),s:String(q.s||''),img:/^data:image\//.test(q.img||'')?q.img:''}));if(!qs.length)throw 0;S.qs=qs;S.used=[];if(save()){renderList();flash(`匯入成功，共 ${qs.length} 顆題目扭蛋。`)}}catch(e){flash('匯入失敗：請確認貼上的是完整的題目備份。')}};
+$('#reset').onclick=e=>{const b=e.target;if(b.dataset.sure){S.qs=fresh().qs;S.used=[];save();renderList();flash('已恢復範例題目。');delete b.dataset.sure;b.textContent='恢復範例題目'}else{b.dataset.sure=1;b.textContent='再按一次：會清掉目前題目';setTimeout(()=>{delete b.dataset.sure;b.textContent='恢復範例題目'},3000)}};
+
+drawCaps();
+}
+</script>
+</body>
+</html>
