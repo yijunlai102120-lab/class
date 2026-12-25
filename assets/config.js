@@ -57,6 +57,7 @@ window.SITE_CONFIG = {
 
   // ⑥ 老師自己用的工具（只出現在老師後台）
   tools: [
+    { file: "tools/helper/index.html",      title: "我的特教小助理",   emoji: "🏫" },
     { file: "tools/gacha.html",             title: "扭蛋題目機",       emoji: "🎰" },
     { file: "tools/health-confirm.html",    title: "健康中心 確認頁",  emoji: "✅" },
     { file: "tools/opposites-confirm.html", title: "比較相反詞 確認頁", emoji: "✅" },

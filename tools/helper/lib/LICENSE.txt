@@ -1,0 +1,1 @@
+Pictures: OpenMoji 17.0.0 (https://openmoji.org), CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Files repacked as JSON and number precision reduced. Chinese names: Unicode CLDR annotations, Unicode License v3.
