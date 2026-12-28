@@ -263,11 +263,20 @@ function pickVoice(){
   zhVoice = vs.find(v=>/zh[-_]TW/i.test(v.lang)) || vs.find(v=>/Taiwan|臺灣|台灣|國語/i.test(v.name)) || vs.find(v=>/Hant/i.test(v.lang)) || vs.find(v=>/zh[-_]CN|cmn/i.test(v.lang)) || vs.find(v=>/^zh/i.test(v.lang)) || null;
 }
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+const AU=new Audio(); let blocked=false, unlocked=false;
+/* 瀏覽器在第一次點畫面前會擋聲音：點第一下就解鎖，並補播剛才被擋的那句 */
+function unlockAudio(){
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state!=="running")actx.resume(); }catch(e){}
+  if(unlocked)return; unlocked=true;
+  if(AU.paused){AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";const p=AU.play();p&&p.catch(()=>{});}
+  if(blocked){blocked=false;const t=speakTok;setTimeout(()=>{if(t===speakTok&&lastSpoken)speak(lastSpoken);},350);}
+}
+["pointerdown","keydown"].forEach(e=>document.addEventListener(e,unlockAudio,true));
 let lastSpoken="", speakTok=0, curAudio=null; const audioCache={};
 function playClip(k,tok){return new Promise(res=>{
   let done=false; const fin=()=>{if(!done){done=true;res();}};
-  try{ const a=audioCache[k]||(audioCache[k]=new Audio(AUDIO[k])); curAudio=a; a.currentTime=0;
-    a.onended=fin; a.onerror=fin; setTimeout(fin,7000); const p=a.play(); if(p&&p.catch)p.catch(fin);
+  try{ const a=AU; curAudio=a; a.src=AUDIO[k];
+    a.onended=fin; a.onerror=fin; setTimeout(fin,7000); const p=a.play(); if(p&&p.catch)p.catch(e=>{if(e&&e.name==="NotAllowedError")blocked=true;fin();});
   }catch(e){fin();}
 });}
 function ttsSay(t,rate){return new Promise(res=>{
