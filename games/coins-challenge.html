@@ -40,8 +40,17 @@ const VO={"D0": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){}if(!unlock.d){unlock.d=1;if(AU.paused){AU.src=SIL;const p=AU.play();p&&p.catch(()=>{})}}}
 ['pointerdown','keydown'].forEach(e=>document.addEventListener(e,unlock,true));
-function hush(){tok++;AU.pause()}
-function say(...ids){hush();if(!sound)return;const me=tok,q=ids.filter(x=>VO[x]);(function nx(){if(me!=tok||!q.length)return;AU.src=VO[q.shift()];AU.onended=nx;const p=AU.play();p&&p.catch(()=>{})})()}
+/* 有些預覽視窗會擋掉內嵌錄音：被擋時改用 Web Audio 解碼播放 */
+let waOnly=false, waSrc=null, waTok=0; const waBuf={};
+function waStop(){waTok++;if(waSrc){try{waSrc.onended=null;waSrc.stop();}catch(e){}waSrc=null;}}
+function waPlay(ctx,key,uri,fin){
+  waStop(); const me=waTok;
+  const go=b=>{waBuf[key]=b;if(me!==waTok)return fin();const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.onended=()=>{if(waSrc===s)waSrc=null;fin();};waSrc=s;s.start();};
+  if(waBuf[key])return go(waBuf[key]);
+  try{const bin=atob(uri.split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);ctx.decodeAudioData(u.buffer,go,fin);}catch(e){fin();}
+}
+function hush(){tok++;AU.pause();waStop()}
+function say(...ids){hush();if(!sound)return;const me=tok,q=ids.filter(x=>VO[x]);(function nx(){if(me!=tok||!q.length)return;const k=q.shift(),wa=()=>{if(me!=tok)return;unlock();if(ac)waPlay(ac,k,VO[k],nx)};if(waOnly)return wa();AU.src=VO[k];AU.onended=nx;const p=AU.play();p&&p.catch(e=>{if(e&&e.name=='NotSupportedError'){waOnly=true;wa()}})})()}
 function beep(fs,d,ty,v){if(!sound)return;try{unlock();let t=ac.currentTime;fs.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8})}catch(e){}}
 const fx={coin:()=>beep([1900,2500],.09,'triangle',.12),ok:()=>beep([784,1047,1319],.16,'triangle',.2),no:()=>beep([330,262],.18,'sine',.15)};
 function msg(t,c,...ids){$('msg').textContent=t;$('msg').className=c||'';if(ids.length)say(...ids)}
