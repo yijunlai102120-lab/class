@@ -232,7 +232,7 @@ function csv(rows){
 }
 function tools(){
   app.append(el("h2",{},"老師工具"));
-  var g=el("div",{class:"tools"});(C.tools||[]).forEach(function(t){g.append(el("a",{href:t.file,target:"_blank",rel:"noopener"},[el("span",{style:"font-size:28px"},t.emoji||"🧰"),t.title]))});
+  var g=el("div",{class:"tools"});(C.tools||[]).forEach(function(t){g.append(el("a",{href:t.file,target:"_blank",rel:"noopener"},[el("span",{style:"font-size:28px"},t.emoji||"🧰"),t.note?el("span",{},[t.title,el("small",{style:"display:block;font-weight:400;color:var(--muted);overflow-wrap:anywhere"},t.note)]):t.title]))});
   app.append(g);
   app.append(el("h2",{},"所有學生遊戲"));
   var g2=el("div",{class:"tools"});C.games.forEach(function(t){g2.append(el("a",{href:"games/"+t.file,target:"_blank",rel:"noopener"},[el("span",{style:"font-size:28px"},t.emoji||"🎮"),t.title]))});
