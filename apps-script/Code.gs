@@ -8,6 +8,8 @@
 var READ_KEY = "請改成你自己的密碼";
 var SHEET_NAME = "紀錄";
 var HEADERS = ["時間", "學生", "學生代碼", "遊戲", "檔名", "類型", "題目", "正確答案", "學生作答", "結果", "錯誤類型", "備註", "程度", "場次", "事件ID"];
+var WORD_SHEET = "生字";
+var WORD_HEADERS = ["學生", "生字", "程度", "提示方式", "更新時間"];
 var KIND_NAMES = { start: "開始", leave: "離開", item: "作答", error: "選錯", response: "回應", summary: "完成" };
 
 function sheet_() {
@@ -28,6 +30,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     var data = JSON.parse(e.postData.contents || "{}");
+    if (data.action === "saveWords") return json_(saveWords_(data));
     var events = (data.events || []).slice(0, 300);
     var cache = CacheService.getScriptCache();
     var ids = events.map(function (ev) { return "id_" + cut_(ev.id).slice(0, 200); });
@@ -56,6 +59,9 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  // 學生端讀生字不用金鑰；存生字、讀紀錄才要
+  if (p.action === "words") return json_({ ok: true, words: readWords_() });
+  if (p.action === "check") return json_({ ok: !!p.key && p.key === READ_KEY });
   if (!p.key || p.key !== READ_KEY) return json_({ ok: false, error: "金鑰不正確" });
   var sh = sheet_();
   var last = sh.getLastRow();
@@ -65,6 +71,45 @@ function doGet(e) {
   var values = sh.getRange(start, 1, last - start + 1, HEADERS.length).getDisplayValues();
   return json_({ ok: true, headers: HEADERS, rows: values });
 }
+
+/* ---------- 生字派發 ----------
+ * 「生字」工作表一列是一位學生；學生欄填「全班」就是大家共用。
+ * 老師可以在遊戲的老師專區改，也可以直接在試算表改，兩邊是同一份。
+ */
+function wordSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(WORD_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(WORD_SHEET);
+    sh.getRange(1, 1, 1, WORD_HEADERS.length).setValues([WORD_HEADERS]).setFontWeight("bold").setBackground("#DCEBFF");
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, 1, 5).setValues([["全班", "日月山水火木犬鳥", "", "", ""]]);
+  }
+  return sh;
+}
+
+function readWords_() {
+  var sh = wordSheet_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 4).getDisplayValues().filter(function (r) { return r[0].trim(); }).map(function (r) {
+    return { student: r[0].trim(), set: r[1].trim(), level: r[2].trim(), mode: r[3].trim() };
+  });
+}
+
+function saveWords_(d) {
+  if (!d.key || d.key !== READ_KEY) return { ok: false, error: "金鑰不正確" };
+  var name = safe_(d.student).slice(0, 30);
+  if (!name) return { ok: false, error: "沒有學生名稱" };
+  var sh = wordSheet_(), last = sh.getLastRow(), row = 0;
+  if (last > 1) sh.getRange(2, 1, last - 1, 1).getDisplayValues().forEach(function (r, i) { if (r[0].trim() === name) row = i + 2; });
+  if (d.remove) { if (row) sh.deleteRow(row); return { ok: true, words: readWords_() }; }
+  var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy/MM/dd HH:mm");
+  sh.getRange(row || last + 1, 1, 1, 5).setNumberFormat("@").setValues([[name, safe_(d.set).slice(0, 200), safe_(d.level), safe_(d.mode), now]]);
+  return { ok: true, words: readWords_() };
+}
+
+// 開頭是 = + - @ 的文字會被當成公式，先去掉
+function safe_(v) { return cut_(v).trim().replace(/^[=+\-@]+/, ""); }
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

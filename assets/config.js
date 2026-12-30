@@ -48,6 +48,7 @@ window.SITE_CONFIG = {
     { file: "coins-quest.html",       title: "認識錢幣",           cat: "math",     emoji: "🪙", levels: ["輕度", "中度", "重度"] },
     { file: "coins-physical.html",    title: "湊錢遊戲",           cat: "math",     emoji: "👛", levels: ["肢障"] },
     { file: "coins-challenge.html",   title: "湊錢挑戰賽",         cat: "math",     emoji: "💵", levels: ["普通"] },
+    { file: "write-summon.html",     title: "寫字召喚森林",       cat: "chinese",  emoji: "🪄", levels: ["全部"] },
     { file: "opposites.html",         title: "比較相反詞",         cat: "chinese",  emoji: "↔️", levels: ["全部"] },
     { file: "national-mild.html",     title: "國慶小問答",         cat: "festival", emoji: "🇹🇼", levels: ["輕度"] },
     { file: "national-heavy.html",    title: "國慶點點樂",         cat: "festival", emoji: "🎆", levels: ["重度"] },
