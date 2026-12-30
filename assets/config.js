@@ -30,12 +30,14 @@ window.SITE_CONFIG = {
     { id: "math",    name: "數學",     emoji: "🔢", color: "#3D8BFF" },
     { id: "chinese", name: "語文",     emoji: "📖", color: "#2FB36D" },
     { id: "festival",name: "節慶主題", emoji: "🎉", color: "#E5484D" },
-    { id: "puzzle",  name: "拼圖",     emoji: "🧩", color: "#9B5DE5" }
+    { id: "puzzle",  name: "拼圖",     emoji: "🧩", color: "#9B5DE5" },
+    { id: "adventure", name: "綜合闖關", emoji: "🏮", color: "#C93440" }
   ],
 
   // ⑤ 遊戲清單：新增遊戲時，把 HTML 檔放進 games 資料夾，再在這裡加一行
   //    levels 是適用程度；"全部" 代表遊戲內可自選程度
   games: [
+    { file: "lantern-town.html",      title: "天燈小鎮",           cat: "adventure", emoji: "🏮", levels: ["全部"] },
     { file: "health-center.html",     title: "健康中心",           cat: "life",     emoji: "🏥", levels: ["全部"] },
     { file: "shop-a.html",            title: "小小購物家",         cat: "life",     emoji: "🛍️", levels: ["輕度"] },
     { file: "shop-b.html",            title: "一起去買東西",       cat: "life",     emoji: "🧺", levels: ["重度"] },
