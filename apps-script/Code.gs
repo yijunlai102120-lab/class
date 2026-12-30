@@ -1,11 +1,11 @@
 /**
  * 學習紀錄收集程式（貼到 Google 試算表的「擴充功能 → Apps Script」）
- * 1. 把下面的 READ_KEY 改成你自己想的一串密碼（老師後台讀資料時要輸入）
+ * 1. 設定金鑰：左邊 ⚙️ 專案設定 → 最下面「指令碼屬性」→ 新增 READ_KEY，值填你自己想的一串密碼
+ *    （老師後台讀資料、派生字時要輸入；沒設定之前，誰都讀不到紀錄，也不能派生字）
  * 2. 部署 → 新增部署作業 → 類型選「網頁應用程式」
  *    執行身分：我；誰可以存取：所有人
  * 3. 把產生的網址貼到網站 assets/config.js 的 sheetUrl
  */
-var READ_KEY = "請改成你自己的密碼";
 var SHEET_NAME = "紀錄";
 var HEADERS = ["時間", "學生", "學生代碼", "遊戲", "檔名", "類型", "題目", "正確答案", "學生作答", "結果", "錯誤類型", "備註", "程度", "場次", "事件ID"];
 var WORD_SHEET = "生字";
@@ -21,6 +21,12 @@ function sheet_() {
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#FFE3C7");
   }
   return sh;
+}
+
+// 金鑰放在指令碼屬性，不寫在程式裡；沒設定就一律不通過
+function keyOk_(k) {
+  var key = PropertiesService.getScriptProperties().getProperty("READ_KEY");
+  return !!key && !!k && String(k) === key;
 }
 
 function cut_(v) { v = v == null ? "" : String(v); return v.length > 300 ? v.slice(0, 300) : v; }
@@ -61,8 +67,8 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   // 學生端讀生字不用金鑰；存生字、讀紀錄才要
   if (p.action === "words") return json_({ ok: true, words: readWords_() });
-  if (p.action === "check") return json_({ ok: !!p.key && p.key === READ_KEY });
-  if (!p.key || p.key !== READ_KEY) return json_({ ok: false, error: "金鑰不正確" });
+  if (p.action === "check") return json_({ ok: keyOk_(p.key) });
+  if (!keyOk_(p.key)) return json_({ ok: false, error: "金鑰不正確" });
   var sh = sheet_();
   var last = sh.getLastRow();
   if (last < 2) return json_({ ok: true, rows: [] });
@@ -97,7 +103,7 @@ function readWords_() {
 }
 
 function saveWords_(d) {
-  if (!d.key || d.key !== READ_KEY) return { ok: false, error: "金鑰不正確" };
+  if (!keyOk_(d.key)) return { ok: false, error: "金鑰不正確" };
   var name = safe_(d.student).slice(0, 30);
   if (!name) return { ok: false, error: "沒有學生名稱" };
   var sh = wordSheet_(), last = sh.getLastRow(), row = 0;
