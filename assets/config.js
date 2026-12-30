@@ -66,7 +66,7 @@ window.SITE_CONFIG = {
     { file: "tools/opposites-confirm.html", title: "比較相反詞 確認頁", emoji: "✅" },
     { file: "tools/more-less-guide.html",   title: "多和少 遊戲玩法庫", emoji: "📘" },
     { file: "tools/timer.html",             title: "倒數計時器",       emoji: "⏳" },
-    { file: "tools/quiet.html",             title: "安靜挑戰（破蛋／放煙火）", emoji: "🥚" },
+    { file: "tools/quiet.html",             title: "安靜挑戰（破蛋／煙火／狗狗）", emoji: "🥚" },
     { file: "tools/spin-quiz.html",         title: "轉轉樂問答（10格轉盤）", emoji: "🎡" },
     // 外部連結：note 會顯示在工具名稱下方，用來註明出處
     { file: "https://childmilestone.cc", title: "0–6 歲發展里程碑", emoji: "👶", note: "他人提供｜兒童物理治療師 @asclepiu_0914（Threads）" }

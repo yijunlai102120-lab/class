@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>安靜挑戰</title>
-<meta name="description" content="全班一起保持安靜，時間到就會破蛋或放煙火。可用麥克風偵測聲音，電腦、平板、手機都能用。">
+<meta name="description" content="全班一起保持安靜，可選破蛋、放煙火或睡覺的狗狗。可用麥克風偵測聲音，電腦、平板、手機都能用。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fffaf0;--paper:#fff;--ink:#1f2a3d;--muted:#5b6577;--tomato:#e8483d;--line:#efe5cf;--chip:#fff3cf}
@@ -26,8 +26,8 @@ h1{margin:0;font-size:24px;line-height:1.2;font-weight:900}
 .chk{display:flex;gap:8px;align-items:center;justify-content:center;font-size:17px;min-height:44px}.chk input{width:22px;height:22px}
 /* 安靜挑戰 */
 .q{gap:14px}
-.q-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,520px)}
-.q-pick button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;border-width:4px;border-radius:22px;font-size:clamp(20px,3vw,28px);white-space:nowrap}
+.q-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,640px)}
+.q-pick button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;padding:6px 8px;border-width:4px;border-radius:22px;font-size:clamp(20px,3vw,28px);white-space:nowrap}
 .q-pick svg{width:48px;height:52px;flex:none}
 .q-pick button.on{border-color:var(--tomato);background:var(--chip)}
 .q-scene{position:relative;width:min(100%,104vh);border-radius:28px;overflow:hidden}
@@ -65,6 +65,16 @@ h1{margin:0;font-size:24px;line-height:1.2;font-weight:900}
 @media(orientation:landscape) and (min-width:640px){.stage.q{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:12px 24px;max-width:1500px;align-items:center;align-content:center}.q>*{grid-column:2;width:100%}.q>.q-scene{grid-column:1;grid-row:1/span 9;width:100%}.q .status{font-size:clamp(18px,2.2vw,30px)}.q-main .big{font-size:clamp(17px,1.7vw,24px)}}
 @media(orientation:landscape) and (max-height:520px){#mbody:has(.q){padding:8px 12px}.q>.q-scene{position:sticky;top:0;align-self:start}.q-pick button,.q-main .big{min-height:52px}.q-pick button{font-size:18px;padding:4px 6px;gap:6px}.q-pick svg{width:32px;height:38px}.stage.q{gap:8px 16px}}
 .scroll{overflow-x:auto}
+@media(max-width:600px),(orientation:landscape){.q-pick button{flex-direction:column;gap:2px;font-size:17px;padding:6px 4px;line-height:1.2}}
+.q-mouth,.q-woof,.q-bone{opacity:0}.q-head{transform-origin:-50px 10px;transform:translateY(20px);transition:transform .2s}
+.wake .q-mouth,.done .q-mouth{opacity:1}.wake .q-lip,.done .q-lip{opacity:0}.wake .q-head,.done .q-head{transform:translateY(-14px)}
+.wake .q-woof{opacity:1}.wake .q-woof.go text,.wake .q-woof.go path{transform-box:fill-box;transform-origin:center;animation:qwoof .38s 3}
+.wake .q-head.go{animation:qbark .38s 3}
+@keyframes qwoof{0%{transform:scale(.7)}40%{transform:scale(1.15)}}
+@keyframes qbark{0%{transform:translateY(-14px) rotate(0)}40%{transform:translate(-8px,-24px) rotate(7deg)}}
+.done .q-bone{opacity:1;transition:opacity .4s}
+.q-tail{transform-origin:128px 4px}.done .q-tail{animation:qtail .28s ease-in-out infinite alternate}
+@keyframes qtail{from{transform:rotate(-12deg)}to{transform:rotate(16deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -149,9 +159,30 @@ function toolQuiet(el){
   ${[[60,50],[150,120],[240,40],[350,90],[470,36],[560,110],[660,60],[745,130],[90,190],[710,210]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3+1.6}" fill="#fff" opacity=".8"/>`).join('')}
   <path d="M0 330h60v-60h54v30h50v-74h46v104h70v-46h60v46h90v-80h50v80h70v-54h64v24h52v-70h50v100h84v70H0Z" fill="#1d2a63"/><path d="M0 352H800V400H0Z" fill="#0b1230"/>
   ${HUE.map((c,i)=>`<g transform="translate(${160+i*120} 350)"><g class="q-rk" data-r="${i}" style="--c:${c}"><circle class="q-glow" cy="-46" r="62"/><path d="M0-10V6" stroke="#8a93b8" stroke-width="5"/><path d="M-18-18l-14 20h64l-14-20z" class="q-lit"/><rect x="-18" y="-86" width="36" height="74" rx="4" class="q-lit"/><path d="M-22-84L0-122L22-84Z" class="q-tip"/><path d="M-18-62h36M-18-38h36" stroke="#fff" stroke-width="6" opacity=".75"/></g></g>`).join('')}</svg>`;
+ const dogScene=()=>`<svg viewBox="0 0 800 400" role="img" aria-label="狗狗在屋子裡的床上睡覺，窗外天慢慢亮起來">
+  <defs><clipPath id="qwin"><rect x="70" y="50" width="190" height="150" rx="8"/></clipPath></defs>
+  <rect width="800" height="400" fill="#f6c9a0"/><path d="M0 296H800V400H0Z" fill="#b9794a"/><path d="M0 296H800" stroke="#fff3e2" stroke-width="12"/><path d="M0 340H800M160 302V340M420 302V340M680 302V340M280 340V400M560 340V400" stroke="#9c6238" stroke-width="3"/>
+  <g clip-path="url(#qwin)"><rect x="70" y="50" width="190" height="150" fill="#26346e"/><rect class="q-day" x="70" y="50" width="190" height="150" fill="#9fdcf7"/><circle class="q-sun" cx="165" cy="225" r="26" fill="#ffd23f"/><path d="M70 200V172Q120 146 170 170T260 160V200Z" fill="#6fae5c"/></g>
+  <path d="M70 50H260V200H70ZM165 50V200M70 125H260" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><rect x="54" y="200" width="222" height="14" rx="5" fill="#fff"/>
+  <rect x="610" y="56" width="112" height="86" rx="8" fill="#fff" stroke="#8a4f2a" stroke-width="8"/><path d="M640 98a10 10 0 0114-14h24a10 10 0 0114 14a10 10 0 01-14 14h-24a10 10 0 01-14-14z" fill="#e2a45a"/>
+  <ellipse cx="440" cy="352" rx="245" ry="34" fill="#4c7fb8"/>
+  <g transform="translate(440 300)"><g class="q-tail"><path d="M128 4q56-10 52-58" stroke="#d99a4e" stroke-width="24" fill="none" stroke-linecap="round"/></g>
+   <g class="q-hen"><path d="M-70 46C-80-40 0-66 70-52C140-40 160 10 142 46Z" fill="#e8ae62"/><path d="M50-55q52-2 74 36q-46 26-80 0q-10-22 6-36z" fill="#b97834"/><path d="M84 46q-6-46 36-46q38 6 26 46z" fill="#d99a4e"/></g>
+   <rect x="-150" y="24" width="120" height="26" rx="13" fill="#f2c587"/><rect x="60" y="26" width="86" height="24" rx="12" fill="#f2c587"/>
+   <g class="q-head"><path d="M-52-60C-10-70 0-20-18 22C-40 34-58 10-58-20Z" fill="#a5672a"/><ellipse cx="-92" cy="-16" rx="60" ry="52" fill="#e8ae62"/><path d="M-60-62C-22-62-14-18-34 18C-54 22-66-6-70-30Z" fill="#b97834"/><ellipse cx="-126" cy="4" rx="42" ry="28" fill="#fbe3bd"/>
+    <path class="q-mouth" d="M-162 14Q-126 6-96 16Q-104 50-130 50Q-156 46-162 14Z" fill="#7a2320"/><path class="q-mouth" d="M-146 40Q-130 26-112 38Q-120 50-130 50Q-140 49-146 40Z" fill="#ff8d8d"/><path class="q-lip" d="M-154 12q18 12 40 2" stroke="#5a3214" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-158" cy="-10" rx="13" ry="10" fill="#33201a"/><g class="q-shut"><path d="M-122-28q10 9 20 0" stroke="#33201a" stroke-width="5" fill="none" stroke-linecap="round"/></g><g class="q-open"><circle cx="-112" cy="-30" r="10" fill="#fff"/><circle cx="-114" cy="-30" r="6.500" fill="#33201a"/></g></g>
+   <g class="q-bone" transform="translate(-196 62)"><path d="M-34-9a11 11 0 1 0-12 9a11 11 0 1 0 12 9h68a11 11 0 1 0 12-9a11 11 0 1 0-12-9z" fill="#fffaf0" stroke="#d8c3a0" stroke-width="4"/></g>
+   <g class="q-zz" fill="#8a4f2a" font-weight="900"><text x="-128" y="-66" font-size="32">z</text><text x="-112" y="-98" font-size="44">z</text></g>
+   <g class="q-woof" transform="translate(-262 -72)"><path d="M0-62L22-40L56-52L54-18L88-4L58 18L66 50L32 42L6 66L-16 42L-52 52L-50 20L-84 2L-52-16L-58-50L-22-40Z" fill="#e8483d" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><text y="17" text-anchor="middle" font-size="44" font-weight="900" fill="#fff">汪！</text></g></g></svg>`;
+ const SC={egg:[eggScene,'安靜到最後，蛋就會孵出來！','噓…母雞在睡覺，蛋快孵出來了','母雞被吵醒了！'],
+  fire:[fireScene,'安靜到最後，煙火就會飛上天！','噓…煙火正在一支一支準備好','煙火停下來等我們！'],
+  dog:[dogScene,'讓狗狗睡到天亮，牠會很開心！','噓…狗狗在睡覺，太吵牠會大聲叫','汪汪汪！狗狗被吵醒了！']};
+ if(!SC[Q.end])Q.end='egg';
  el.innerHTML=`<div class="stage q"><div class="q-pick" role="group" aria-label="安靜成功後要看什麼">
    <button data-end="egg"><svg viewBox="-70 -84 140 168" aria-hidden="true"><path d="${EGG}" fill="#fffaf0" stroke="#d8b98a" stroke-width="5"/><path d="${ZIG}" transform="scale(.93)" fill="none" stroke="#6b4a2a" stroke-width="7"/></svg><b>破蛋</b></button>
-   <button data-end="fire"><svg viewBox="-70 -70 140 140" aria-hidden="true">${Array.from({length:10},(_,i)=>`<g transform="rotate(${i*36})"><path d="M0-18V-46" stroke="${HUE[i%5]}" stroke-width="9" stroke-linecap="round"/><circle cy="-61" r="6" fill="${HUE[i%5]}"/></g>`).join('')}</svg><b>放煙火</b></button></div>
+   <button data-end="fire"><svg viewBox="-70 -70 140 140" aria-hidden="true">${Array.from({length:10},(_,i)=>`<g transform="rotate(${i*36})"><path d="M0-18V-46" stroke="${HUE[i%5]}" stroke-width="9" stroke-linecap="round"/><circle cy="-61" r="6" fill="${HUE[i%5]}"/></g>`).join('')}</svg><b>放煙火</b></button>
+   <button data-end="dog"><svg viewBox="0 0 64 64" aria-hidden="true">${AN.dog[2]}</svg><b>狗狗</b></button></div>
   <div class="q-scene" id="qs"><div id="qart"></div><canvas id="qcv" aria-hidden="true"></canvas></div>
   <div class="q-line"><div class="q-bar" id="qbar" role="progressbar" aria-label="安靜進度" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="q-time" id="qt"></span></div>
   <div class="status" id="qst" aria-live="polite"></div>
@@ -164,20 +195,32 @@ function toolQuiet(el){
  const sc=$('#qs',el),art=$('#qart',el),cv=$('#qcv',el),g2=cv.getContext('2d'),bar=$('#qbar',el),qt=$('#qt',el),st=$('#qst',el),go=$('#qgo',el);
  let on=false,over=false,wakeT=0,raf=0,seq=0;const tm=[];
  const snd=(...a)=>{if(Q.snd)beep(...a)};
- const ready=()=>Q.end==='egg'?'安靜到最後，蛋就會孵出來！':'安靜到最後，煙火就會飛上天！';
- const going=()=>Q.end==='egg'?'噓…母雞在睡覺，蛋快孵出來了':'噓…煙火正在一支一支準備好';
+ const ready=()=>SC[Q.end][1],going=()=>SC[Q.end][2];
+ let deaf=0;const bark=()=>{
+  const w=$('.q-woof',el),h=$('.q-head',el);[w,h].forEach(x=>{if(x){x.classList.remove('go');void x.getBBox();x.classList.add('go')}});
+  deaf=performance.now()+1500;if(!Q.snd)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume().catch(()=>{});
+   const out=AC.createDynamicsCompressor(),vol=AC.createGain();vol.gain.value=1.6;vol.connect(out).connect(AC.destination);
+   [0,.3,.75].forEach(d=>{const t=AC.currentTime+d+.02,g=AC.createGain(),f=AC.createBiquadFilter(),o=AC.createOscillator(),o2=AC.createOscillator();
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.02);g.gain.setValueAtTime(.9,t+.07);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(700,t);f.frequency.linearRampToValueAtTime(1300,t+.05);f.frequency.exponentialRampToValueAtTime(500,t+.2);
+    [[o,'sawtooth',1],[o2,'square',.5]].forEach(([x,y,k])=>{x.type=y;x.frequency.setValueAtTime(260*k,t);x.frequency.linearRampToValueAtTime(520*k,t+.045);x.frequency.exponentialRampToValueAtTime(170*k,t+.2);x.connect(f);x.start(t);x.stop(t+.22)});
+    const n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*.35;n.buffer=b;n.connect(f);n.start(t);
+    f.connect(g).connect(vol)})}catch(e){}};
  function paint(p){
   p=Math.max(0,Math.min(1,p));$('i',bar).style.width=p*100+'%';bar.setAttribute('aria-valuenow',Math.round(p*100));
   if(Q.end==='egg'){const k=$('.q-crack',el);if(k){k.style.strokeDasharray=`${Math.max(0,(p-.3)/.7)*100} 200`;k.style.opacity=p>.3?1:0}sc.classList.toggle('near',on&&p>.8)}
+  else if(Q.end==='dog'){const d=$('.q-day',el),u=$('.q-sun',el);if(d){d.style.opacity=p;u.style.transform=`translateY(${-135*p}px)`}}
   else el.querySelectorAll('.q-rk').forEach((r,i)=>r.classList.toggle('on',p>=(i+1)/5-.001));
  }
  const c=countdown(Q.sec,l=>{qt.textContent=fmt(l);paint(1-l/c.total)},()=>finish());
  function stopShow(){seq++;cancelAnimationFrame(raf);tm.splice(0).forEach(clearTimeout);g2.clearRect(0,0,cv.width,cv.height)}
- function reset(){stopShow();clearTimeout(wakeT);on=over=false;sc.classList.remove('done','wake','near');art.innerHTML=Q.end==='egg'?eggScene():fireScene();c.set(Q.sec);go.textContent='開始';st.textContent=ready();
+ function reset(){stopShow();clearTimeout(wakeT);on=over=false;sc.classList.remove('done','wake','near');art.innerHTML=SC[Q.end][0]();c.set(Q.sec);go.textContent='開始';st.textContent=ready();
   el.querySelectorAll('[data-end]').forEach(b=>{const k=b.dataset.end===Q.end;b.classList.toggle('on',k);b.setAttribute('aria-pressed',k)});el.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',+b.dataset.sec===Q.sec))}
  function finish(){
   on=false;over=true;clearTimeout(wakeT);sc.classList.remove('wake','near');sc.classList.add('done');go.textContent='再玩一次';paint(1);
   if(Q.end==='egg'){const k=AK[Math.floor(Math.random()*AK.length)];$('#qbaby',el).innerHTML=AN[k][2];st.textContent=`破蛋了！孵出「${AN[k][0]}」，全班好安靜！`;if(Q.snd)chime()}
+  else if(Q.end==='dog'){st.textContent='天亮了！狗狗睡得好飽，謝謝大家！';if(Q.snd)chime()}
   else{sc.scrollIntoView({block:'nearest'});st.textContent='放煙火囉！全班好安靜！';fireworks()}
  }
  function fireworks(){
@@ -195,8 +238,10 @@ function toolQuiet(el){
  }
  function noise(){
   if(!on)return;clearTimeout(wakeT);const first=!sc.classList.contains('wake');c.pause();
-  if(first){sc.classList.add('wake');snd(330,.2,'triangle',.15);if(Q.back)c.add(Math.min(10,c.total-c.left))}
-  if(first)st.textContent=(Q.end==='egg'?'母雞被吵醒了！':'煙火停下來等我們！')+'安靜 3 秒就繼續';
+  if(first)sc.classList.add('wake');
+  if(Q.end==='dog'){if(first||performance.now()>deaf+300)bark()}else if(first){snd(330,.2,'triangle',.15);deaf=performance.now()+400}
+  if(first){if(Q.back)c.add(Math.min(10,c.total-c.left))}
+  if(first)st.textContent=SC[Q.end][3]+'安靜 3 秒就繼續';
   wakeT=setTimeout(()=>{sc.classList.remove('wake');if(on){c.start();st.textContent=going()}},HOLD);
  }
  let stream=null,ac=null,mr=0,dead=false,asking=false,lock=null;
@@ -216,6 +261,7 @@ function toolQuiet(el){
    micUI(true,'很安靜');
    const loop=t=>{an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
     const db=20*Math.log10(Math.sqrt(q/1024)+1e-6),v=Math.max(0,Math.min(100,(db+65)*1.8));sm+=(v-sm)*.2;m.style.setProperty('--v',sm+'%');
+    if(performance.now()<deaf){sm=0;since=0;mr=requestAnimationFrame(loop);return}
     const loud=sm>Q.lim;m.classList.toggle('loud',loud);if(!loud)since=0;else if(!since)since=t;
     const x=loud?'聽到聲音了':'很安靜';if(x!==txt)$('#qms',el).textContent=txt=x;
     if(since&&t-since>200)noise();mr=requestAnimationFrame(loop)};mr=requestAnimationFrame(loop);
