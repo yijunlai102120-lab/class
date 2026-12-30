@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安靜挑戰</title>
+<meta name="description" content="全班一起保持安靜，時間到就會破蛋或放煙火。可用麥克風偵測聲音，電腦、平板、手機都能用。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fffaf0;--paper:#fff;--ink:#1f2a3d;--muted:#5b6577;--tomato:#e8483d;--line:#efe5cf;--chip:#fff3cf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 "Chiron GoRound TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--paper);padding:8px 16px;font-weight:700;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #2556a8;outline-offset:2px}
+.pri{background:var(--tomato);border-color:var(--tomato);color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffc93c;padding:8px max(3vw,12px)}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:900}
+#mbody{flex:1;display:flex;padding:clamp(12px,3vw,32px)}
+.stage{margin:auto;width:100%;max-width:1100px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.big{font-size:clamp(18px,2.4vw,24px);min-height:56px;padding:10px 26px;border-radius:18px}
+.status{font-size:clamp(22px,3.4vw,36px);font-weight:900;min-height:1.3em}
+.presets button{border-radius:999px}
+.note{font-size:14px;color:var(--muted);margin:0}
+.chk{display:flex;gap:8px;align-items:center;justify-content:center;font-size:17px;min-height:44px}.chk input{width:22px;height:22px}
+/* 安靜挑戰 */
+.q{gap:14px}
+.q-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,520px)}
+.q-pick button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;border-width:4px;border-radius:22px;font-size:clamp(20px,3vw,28px);white-space:nowrap}
+.q-pick svg{width:48px;height:52px;flex:none}
+.q-pick button.on{border-color:var(--tomato);background:var(--chip)}
+.q-scene{position:relative;width:min(100%,104vh);border-radius:28px;overflow:hidden}
+.q-scene svg{display:block;width:100%;height:auto}.q-scene canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.q-line{display:flex;align-items:center;gap:14px;width:min(100%,104vh)}
+.q-bar{flex:1;height:26px;border-radius:999px;background:var(--line);overflow:hidden}.q-bar i{display:block;height:100%;width:0;background:#4caf50;border-radius:inherit}
+.q-time{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.q .presets button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.q-hen{transform-box:fill-box;transform-origin:50% 100%;animation:qbreath 3s ease-in-out infinite}
+@keyframes qbreath{50%{transform:scale(1.02,.97)}}
+.q-zz{animation:qzz 3s ease-in-out infinite}@keyframes qzz{50%{opacity:.35;transform:translateY(-8px)}}
+.q-open{display:none}.wake .q-open,.done .q-open{display:block}.wake .q-shut,.done .q-shut,.wake .q-zz,.done .q-zz{display:none}
+.wake .q-hen{animation:none;transform:translateY(-10px)}
+.q-egg{transform-origin:0 78px}.near .q-egg{animation:qwob .5s ease-in-out infinite alternate}
+@keyframes qwob{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.wake .q-egg{animation:none}
+.q-baby{opacity:0;transform:translateY(40px) scale(.6);transition:transform .8s .25s cubic-bezier(.2,1.6,.4,1),opacity .2s .2s}
+.done .q-baby{opacity:1;transform:translateY(-22px) scale(1.3)}
+.q-lid{transition:transform .8s cubic-bezier(.2,1.3,.5,1)}.done .q-lid{transform:translate(118px,-92px) rotate(48deg)}
+.done .q-crack{display:none}
+.q-lit{fill:#46548f;transition:fill .5s}.q-tip{fill:#5c6aa6;transition:fill .5s}.q-glow{fill:var(--c);opacity:0;transition:opacity .5s}
+.q-rk.on .q-lit{fill:var(--c)}.q-rk.on .q-tip{fill:#fff}.q-rk.on .q-glow{opacity:.22}
+.wake .q-rk.on .q-lit{fill:#8088ad}.wake .q-rk.on .q-glow{opacity:0}
+.done .q-rk{opacity:.35;transition:opacity .6s}
+.q-main{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,520px)}
+.q-main .big{min-height:64px;padding:8px 10px}
+.q-mic{display:flex;align-items:center;justify-content:center;gap:8px}.q-mic svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.q-mic.on{background:#1c7c45;border-color:#1c7c45;color:#fff}
+.q-ear{width:min(100%,520px);display:flex;flex-direction:column;gap:6px}.q-ear[hidden]{display:none}
+.q-ear label{font-size:15px;font-weight:700}.q-ear input{display:block;width:100%;height:44px;margin:0;accent-color:var(--tomato)}
+.q-meter{position:relative;height:28px;border-radius:999px;background:var(--line);overflow:hidden}
+.q-meter i{position:absolute;inset:0 auto 0 0;width:var(--v,0%);background:#4caf50}.q-meter.loud i{background:var(--tomato)}
+.q-meter b{position:absolute;inset:0 auto 0 var(--lim,35%);width:5px;background:var(--ink)}
+@media(max-width:600px){.q{gap:10px}.q-pick button{min-height:60px}.q-pick svg{width:36px;height:42px}}
+@media(orientation:landscape) and (min-width:640px){.stage.q{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:12px 24px;max-width:1500px;align-items:center;align-content:center}.q>*{grid-column:2;width:100%}.q>.q-scene{grid-column:1;grid-row:1/span 9;width:100%}.q .status{font-size:clamp(18px,2.2vw,30px)}.q-main .big{font-size:clamp(17px,1.7vw,24px)}}
+@media(orientation:landscape) and (max-height:520px){#mbody:has(.q){padding:8px 12px}.q>.q-scene{position:sticky;top:0;align-self:start}.q-pick button,.q-main .big{min-height:52px}.q-pick button{font-size:18px;padding:4px 6px;gap:6px}.q-pick svg{width:32px;height:38px}.stage.q{gap:8px 16px}}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>安靜挑戰</h1><button id="full" type="button">全螢幕</button></header>
+<main id="mbody"></main>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+/* 破蛋後會出現的動物 */
+const eyes=(y=30,d=7,cx=32)=>`<circle cx="${cx-d}" cy="${y}" r="2.6" fill="#222"/><circle cx="${cx+d}" cy="${y}" r="2.6" fill="#222"/><circle cx="${cx-d+.9}" cy="${y-.9}" r=".9" fill="#fff"/><circle cx="${cx+d+.9}" cy="${y-.9}" r=".9" fill="#fff"/>`;
+const blush=(y=38,d=12)=>`<ellipse cx="${32-d}" cy="${y}" rx="3.5" ry="2" fill="#ff8fa3" opacity=".6"/><ellipse cx="${32+d}" cy="${y}" rx="3.5" ry="2" fill="#ff8fa3" opacity=".6"/>`;
+const smile=(y=38)=>`<path d="M28 ${y}q4 3 8 0" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+const mir=(f)=>f+`<g transform="translate(64 0) scale(-1 1)">${f}</g>`;
+const AN={
+mouse:['老鼠','#e9ebf0',mir('<circle cx="15" cy="20" r="10" fill="#a9adb8"/><circle cx="15" cy="20" r="6" fill="#f6b8c6"/>')+'<ellipse cx="32" cy="37" rx="19" ry="18" fill="#c8ccd5"/>'+eyes(34,7)+'<circle cx="32" cy="41" r="2.4" fill="#f27c98"/><path d="M22 42h-9M22 45l-8 2M42 42h9M42 45l8 2" stroke="#777" stroke-width="1.2" stroke-linecap="round"/>'],
+cow:['牛','#eef3e6',mir('<path d="M18 20q-6-8-2-14q2 6 8 9z" fill="#e9d6a8"/><ellipse cx="10" cy="28" rx="8" ry="4.5" fill="#fff" stroke="#333" stroke-width="1.2"/>')+'<ellipse cx="32" cy="32" rx="18" ry="19" fill="#fff" stroke="#333" stroke-width="1.2"/><path d="M38 14q10 2 11 13q-8-2-11-13z" fill="#333"/>'+eyes(29,7)+'<ellipse cx="32" cy="45" rx="14" ry="9" fill="#f5b5c0"/><ellipse cx="27" cy="45" rx="2" ry="2.6" fill="#a0525f"/><ellipse cx="37" cy="45" rx="2" ry="2.6" fill="#a0525f"/>'],
+tiger:['老虎','#fff1dc',mir('<circle cx="15" cy="17" r="8" fill="#f59a23"/><circle cx="15" cy="17" r="4" fill="#fff4e0"/>')+'<circle cx="32" cy="34" r="21" fill="#f59a23"/><path d="M32 14v7M26 15l2 6M38 15l-2 6M11 32h7M12 38l6-2M53 32h-7M52 38l-6-2" stroke="#3a2a1a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="43" rx="11" ry="8" fill="#fff4e0"/>'+eyes(31,8)+'<path d="M29 39h6l-3 3z" fill="#3a2a1a"/>'+smile(43)],
+rabbit:['兔子','#fde8ef',mir('<ellipse cx="23" cy="15" rx="6" ry="15" fill="#fff" stroke="#e2d6da"/><ellipse cx="23" cy="15" rx="3" ry="11" fill="#f9b9c8"/>')+'<circle cx="32" cy="40" r="18" fill="#fff" stroke="#e2d6da"/>'+eyes(38,7)+blush(44,11)+'<path d="M30 43h4l-2 2z" fill="#f27c98"/>'+smile(46)],
+dragon:['龍','#e3f6e7',mir('<path d="M20 16l-4-12l6 6l2-6l2 10z" fill="#f7c948"/><path d="M14 30l-8-4l6 8z" fill="#3aa35c"/><path d="M19 44q-10 2-14 10" stroke="#f7c948" stroke-width="2" fill="none" stroke-linecap="round"/>')+'<ellipse cx="32" cy="32" rx="19" ry="17" fill="#4cbf6b"/><ellipse cx="32" cy="44" rx="13" ry="9" fill="#a6e3a1"/>'+eyes(28,8)+'<circle cx="28" cy="43" r="1.6" fill="#2b6b3d"/><circle cx="36" cy="43" r="1.6" fill="#2b6b3d"/>'],
+snake:['蛇','#eaf7e0','<path d="M14 56q-8-10 4-14q16-4 26 2q10 6 2 12" stroke="#5cb85c" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M30 42q-6-10 2-18" stroke="#5cb85c" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="22" cy="45" r="1.8" fill="#3d8b3d"/><circle cx="40" cy="47" r="1.8" fill="#3d8b3d"/><circle cx="31" cy="35" r="1.8" fill="#3d8b3d"/><ellipse cx="34" cy="20" rx="14" ry="11" fill="#6cc66c"/>'+eyes(18,6,34)+'<path d="M34 31v5l-2 3M34 36l2 3" stroke="#e8483d" stroke-width="1.6" fill="none" stroke-linecap="round"/>'],
+horse:['馬','#f6eadf',mir('<path d="M20 14l3-10l5 9z" fill="#9a5b30"/>')+'<ellipse cx="32" cy="32" rx="15" ry="22" fill="#b06a38"/><path d="M24 12q8-6 16 0q-2 10-8 14q-6-4-8-14z" fill="#4a2a14"/><ellipse cx="32" cy="46" rx="12" ry="9" fill="#e3b58c"/>'+eyes(30,8)+'<ellipse cx="27" cy="47" rx="1.8" ry="2.4" fill="#5a3418"/><ellipse cx="37" cy="47" rx="1.8" ry="2.4" fill="#5a3418"/>'],
+sheep:['羊','#eef0f6',[[18,22],[26,15],[38,15],[46,22],[50,32],[14,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#e1e1e1"/>`).join('')+mir('<ellipse cx="9" cy="34" rx="7" ry="4" fill="#e8cfae"/>')+'<ellipse cx="32" cy="38" rx="14" ry="16" fill="#f3dfc3"/>'+eyes(36,6)+blush(43,9)+smile(44)],
+monkey:['猴子','#f5e8da',mir('<circle cx="11" cy="32" r="8" fill="#8b5a2b"/><circle cx="11" cy="32" r="4.5" fill="#f1c9a0"/>')+'<circle cx="32" cy="32" r="20" fill="#8b5a2b"/><path d="M32 26q-4-6-10-3q-6 4-3 12q-2 12 13 14q15-2 13-14q3-8-3-12q-6-3-10 3z" fill="#f1c9a0"/>'+eyes(31,6)+'<circle cx="30" cy="38" r="1" fill="#5a3418"/><circle cx="34" cy="38" r="1" fill="#5a3418"/>'+smile(42)],
+rooster:['雞','#fff3d6','<path d="M24 14q0-8 6-6q2-6 7-1q6-2 5 6z" fill="#e8483d"/><circle cx="32" cy="34" r="19" fill="#fff" stroke="#e5e5e5"/>'+eyes(30,7)+'<path d="M27 36h10l-5 6z" fill="#f59a23"/><ellipse cx="32" cy="46" rx="2.6" ry="4" fill="#e8483d"/>'+blush(37,12)],
+dog:['狗','#fbf0dd','<circle cx="32" cy="34" r="19" fill="#e9b872"/>'+mir('<path d="M14 22q-6 4-4 20q6 2 9-6z" fill="#8b5a2b"/>')+'<ellipse cx="32" cy="42" rx="10" ry="8" fill="#fbe7c6"/>'+eyes(31,7)+'<ellipse cx="32" cy="38" rx="3.4" ry="2.6" fill="#222"/><path d="M32 41v3M28 44q4 3 8 0" stroke="#222" stroke-width="1.5" fill="none"/><path d="M30 45q2 6 4 0z" fill="#f27c98"/>'],
+pig:['豬','#fde6ec',mir('<path d="M14 14l12 6l-10 8z" fill="#f49ab0"/>')+'<circle cx="32" cy="35" r="19" fill="#f9b8c8"/>'+eyes(31,8)+'<ellipse cx="32" cy="41" rx="8" ry="6" fill="#f49ab0"/><ellipse cx="29" cy="41" rx="1.6" ry="2.4" fill="#b5536b"/><ellipse cx="35" cy="41" rx="1.6" ry="2.4" fill="#b5536b"/>'+blush(40,13)],
+fish:['魚','#e2f2ff','<path d="M44 32l14-10v20z" fill="#ff8a3d"/><ellipse cx="28" cy="32" rx="20" ry="13" fill="#ffa64d"/><path d="M24 20q6-6 12 0z" fill="#ff8a3d"/><path d="M30 24q-4 8 0 16M36 24q-4 8 0 16" stroke="#ff8a3d" stroke-width="2" fill="none"/><circle cx="16" cy="29" r="3" fill="#222"/><circle cx="17" cy="28" r="1" fill="#fff"/><path d="M9 35q3 2 5 0" stroke="#222" stroke-width="1.4" fill="none"/><circle cx="52" cy="12" r="2.5" fill="none" stroke="#5aaee8" stroke-width="1.4"/><circle cx="57" cy="6" r="1.6" fill="none" stroke="#5aaee8" stroke-width="1.2"/>'],
+crab:['螃蟹','#e0f3ff',mir('<path d="M18 40l-10 4M18 44l-9 8" stroke="#d93a2b" stroke-width="3" stroke-linecap="round"/><path d="M22 34q-8-6-9-14" stroke="#d93a2b" stroke-width="4" fill="none"/><ellipse cx="9" cy="17" rx="4" ry="7" fill="#e8483d" transform="rotate(-20 9 17)"/><ellipse cx="17" cy="13" rx="3" ry="6" fill="#e8483d" transform="rotate(25 17 13)"/><path d="M27 30v-6" stroke="#d93a2b" stroke-width="2.5"/><circle cx="27" cy="22" r="3.6" fill="#fff"/><circle cx="27.6" cy="22" r="1.8" fill="#222"/>')+'<ellipse cx="32" cy="40" rx="17" ry="12" fill="#e8483d"/>'+smile(42)],
+shrimp:['蝦子','#e3f4ff','<path d="M18 20q20-6 24 14q2 14-12 18" stroke="#ff8a5c" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M30 15l-2 11M39 21l-7 7M43 31l-10 3M41 41l-9-2" stroke="#e8623a" stroke-width="2"/><path d="M31 51l-10 2l4 6zM31 51l-4 10l7-3z" fill="#ff7a4a"/><path d="M24 28l-4 6M30 33l-4 6M34 39l-5 4" stroke="#e8623a" stroke-width="1.6"/><path d="M14 16q-4-10 8-14M13 18q-10-6-8-16" stroke="#e8623a" stroke-width="1.4" fill="none"/><circle cx="17" cy="19" r="2.6" fill="#222"/><circle cx="17.8" cy="18.2" r=".9" fill="#fff"/>'],
+shell:['貝殼','#fdeef3','<path d="M32 50L10 26q2-14 22-16q20 2 22 16z" fill="#f9a8c0"/>'+[[14,24],[20,16],[26,12],[32,10],[38,12],[44,16],[50,24]].map(([x,y])=>`<path d="M32 50L${x} ${y}" stroke="#e07898" stroke-width="1.6"/>`).join('')+'<path d="M26 50h12l-2 6h-8z" fill="#f48aac"/>'+eyes(33,6)+smile(38)],
+bird:['小鳥','#e6f2fc','<ellipse cx="32" cy="36" rx="18" ry="16" fill="#5aa9e6"/><ellipse cx="34" cy="42" rx="11" ry="9" fill="#cfe8ff"/><path d="M26 34q-12 2-14 12q10 0 16-6z" fill="#3d8bd0"/><path d="M48 30l9 3l-9 3z" fill="#f7b500"/><circle cx="41" cy="28" r="2.6" fill="#222"/><circle cx="41.9" cy="27.1" r=".9" fill="#fff"/><path d="M24 20q4-6 8-2q2-6 6-2" stroke="#3d8bd0" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M28 52v6M36 52v6" stroke="#f7b500" stroke-width="2"/>'],
+goose:['鵝','#e6f1fb','<path d="M24 56v4M32 56v4" stroke="#f59a23" stroke-width="2.4"/><ellipse cx="28" cy="46" rx="18" ry="11" fill="#fff" stroke="#d6dbe2"/><path d="M38 42q4-10-2-18q-4-8 4-14" stroke="#d6dbe2" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M38 42q4-10-2-18q-4-8 4-14" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="42" cy="12" r="7" fill="#fff" stroke="#d6dbe2"/><path d="M48 10l10 3l-10 4z" fill="#f59a23"/><circle cx="48" cy="9" r="2.4" fill="#f59a23"/><circle cx="43" cy="11" r="1.8" fill="#222"/><path d="M14 44q12-6 22 2q-10 6-22-2z" fill="#eef0f3"/>'],
+duck:['鴨子','#fff7d6','<ellipse cx="30" cy="44" rx="18" ry="13" fill="#ffd43b"/><circle cx="36" cy="24" r="13" fill="#ffd43b"/><path d="M44 24q12 0 12 4q-6 4-13 1z" fill="#f59a23"/><circle cx="38" cy="21" r="2.5" fill="#222"/><circle cx="38.9" cy="20.1" r=".9" fill="#fff"/><path d="M16 42q10-4 18 4q-10 6-18-4z" fill="#fcc419"/><path d="M34 12q2-6 6-4" stroke="#fcc419" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="29" rx="3" ry="1.8" fill="#ff8fa3" opacity=".6"/>'],
+butterfly:['蝴蝶','#f3ecff',mir('<ellipse cx="19" cy="24" rx="13" ry="11" fill="#9b6cf0" transform="rotate(-20 19 24)"/><ellipse cx="21" cy="43" rx="9" ry="8" fill="#ff8fc7"/><circle cx="17" cy="23" r="4" fill="#ffd43b"/><path d="M31 19q-4-10-9-12" stroke="#4a3a6a" stroke-width="1.6" fill="none"/><circle cx="22" cy="7" r="1.8" fill="#4a3a6a"/>')+'<ellipse cx="32" cy="34" rx="3.5" ry="16" fill="#4a3a6a"/>'],
+dragonfly:['蜻蜓','#e4f6f3',mir('<ellipse cx="18" cy="22" rx="15" ry="5" fill="#cdeeff" stroke="#6bb6e8" transform="rotate(-12 18 22)"/><ellipse cx="19" cy="31" rx="13" ry="4.5" fill="#cdeeff" stroke="#6bb6e8" transform="rotate(10 19 31)"/>')+'<path d="M32 26v32" stroke="#2f9e8f" stroke-width="5" stroke-linecap="round"/><path d="M30 38h4M30 44h4M30 50h4" stroke="#1f6f64" stroke-width="1.2"/><ellipse cx="32" cy="26" rx="5" ry="7" fill="#2f9e8f"/>'+mir('<circle cx="28" cy="15" r="5" fill="#2b8a7e"/><circle cx="26.5" cy="13.5" r="1.6" fill="#fff"/>')],
+turtle:['烏龜','#e9f5df','<ellipse cx="54" cy="38" rx="7" ry="6" fill="#8bc34a"/><ellipse cx="18" cy="48" rx="5" ry="4" fill="#8bc34a"/><ellipse cx="44" cy="48" rx="5" ry="4" fill="#8bc34a"/><path d="M10 44q2-24 22-24q20 0 22 24z" fill="#4f9a3a"/><path d="M26 28h12l4 7l-4 7h-12l-4-7z" fill="#6cbf4a"/><path d="M14 42l4-7h4M50 42l-4-7h-4" stroke="#6cbf4a" stroke-width="3" fill="none"/><rect x="9" y="42" width="46" height="5" rx="2.5" fill="#3d7a2c"/><circle cx="56" cy="36" r="1.7" fill="#222"/><path d="M54 41q2 1.5 4 0" stroke="#222" stroke-width="1.2" fill="none"/>'],
+elephant:['大象','#ebeef3',mir('<ellipse cx="13" cy="30" rx="11" ry="15" fill="#9aa5b4"/><ellipse cx="13" cy="30" rx="6" ry="9" fill="#f2b6c4"/>')+'<circle cx="32" cy="28" r="16" fill="#aeb8c6"/><path d="M32 36q0 12 4 16q4 2 6-2" stroke="#aeb8c6" stroke-width="8" fill="none" stroke-linecap="round"/>'+eyes(26,6)+blush(32,10)],
+lion:['獅子','#fff1d6',Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return`<circle cx="${(32+Math.cos(a)*19).toFixed(1)}" cy="${(33+Math.sin(a)*19).toFixed(1)}" r="8" fill="#c8762a"/>`}).join('')+'<circle cx="32" cy="33" r="20" fill="#c8762a"/>'+mir('<circle cx="21" cy="20" r="4.5" fill="#ffcf5c"/>')+'<circle cx="32" cy="34" r="15" fill="#ffcf5c"/><ellipse cx="32" cy="40" rx="7" ry="5" fill="#fff3d6"/>'+eyes(31,6)+'<path d="M29 36h6l-3 3z" fill="#7a4a1a"/>'+smile(41)],
+meerkat:['狐獴','#f7eedf',mir('<circle cx="19" cy="24" r="4" fill="#b88a55"/>')+'<ellipse cx="32" cy="36" rx="14" ry="20" fill="#d9b382"/>'+mir('<ellipse cx="25" cy="30" rx="5" ry="4.5" fill="#5a3d22"/><circle cx="25" cy="30" r="2.2" fill="#111"/><circle cx="25.8" cy="29.2" r=".8" fill="#fff"/>')+'<ellipse cx="32" cy="44" rx="7" ry="6" fill="#f0d6ad"/><ellipse cx="32" cy="42" rx="2.6" ry="2" fill="#3a2614"/>'+smile(45)],
+fox:['狐狸','#fff0e2',mir('<path d="M12 8l16 12l-14 8z" fill="#f07b2a"/><path d="M15 13l8 7l-7 4z" fill="#3a2a1a"/>')+'<path d="M10 26q22-10 44 0q-4 22-22 30q-18-8-22-30z" fill="#f58a3a"/>'+mir('<path d="M12 30q8 6 20 26q-16-6-20-26z" fill="#fff"/>')+eyes(32,8)+'<ellipse cx="32" cy="50" rx="3" ry="2.2" fill="#222"/>'],
+bear:['熊','#f3e8de',mir('<circle cx="15" cy="17" r="8" fill="#9c6b3f"/><circle cx="15" cy="17" r="4" fill="#d9a877"/>')+'<circle cx="32" cy="35" r="20" fill="#9c6b3f"/><ellipse cx="32" cy="42" rx="10" ry="8" fill="#e7c497"/>'+eyes(32,8)+'<ellipse cx="32" cy="39" rx="3.4" ry="2.4" fill="#3a2614"/>'+smile(43)],
+zebra:['斑馬','#eceff3','<path d="M24 10l3-6l3 6l3-6l3 6l3-6l2 8z" fill="#222"/>'+mir('<path d="M18 16l2-10l6 8z" fill="#fff" stroke="#222" stroke-width="1.2"/>')+'<ellipse cx="32" cy="32" rx="15" ry="22" fill="#fff" stroke="#222" stroke-width="1.2"/><path d="M18 22q6 2 8 6M46 22q-6 2-8 6M17 32q6 0 9 3M47 32q-6 0-9 3M30 14q2 4 4 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="47" rx="11" ry="8" fill="#444"/><ellipse cx="28" cy="47" rx="1.6" ry="2.2" fill="#aaa"/><ellipse cx="36" cy="47" rx="1.6" ry="2.2" fill="#aaa"/>'+eyes(30,8)],
+giraffe:['長頸鹿','#fff6dc',mir('<path d="M24 14v-8" stroke="#c98a3a" stroke-width="3"/><circle cx="24" cy="6" r="3.2" fill="#8a5a24"/><ellipse cx="13" cy="20" rx="7" ry="3.5" fill="#f4c55a" transform="rotate(20 13 20)"/>')+'<ellipse cx="32" cy="32" rx="15" ry="20" fill="#f4c55a"/><circle cx="22" cy="24" r="3.5" fill="#c98a3a"/><circle cx="42" cy="22" r="3" fill="#c98a3a"/><circle cx="41" cy="36" r="2.5" fill="#c98a3a"/><circle cx="23" cy="38" r="2.5" fill="#c98a3a"/><ellipse cx="32" cy="45" rx="11" ry="8" fill="#f8dc9a"/><ellipse cx="28" cy="45" rx="1.6" ry="2.2" fill="#8a5a24"/><ellipse cx="36" cy="45" rx="1.6" ry="2.2" fill="#8a5a24"/>'+eyes(29,7)]
+};
+const AK=Object.keys(AN);
+
+/* 聲音與倒數 */
+let AC;
+function beep(f=660,d=.15,type='sine',v=.2){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const chime=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.45,'triangle',.25),i*150));
+const fmt=s=>{s=Math.ceil(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function countdown(total,onTick,onEnd){
+ let left=total,run=false,last=0,id=0;
+ const loop=()=>{if(!run)return;const now=performance.now();left-=(now-last)/1000;last=now;if(left<=0){left=0;run=false;onTick(left);onEnd();return}onTick(left);id=requestAnimationFrame(loop)};
+ return{start(){if(run||left<=0)return;run=true;last=performance.now();id=requestAnimationFrame(loop)},pause(){run=false},set(v){total=left=v;run=false;onTick(left)},add(v){left+=v;total=Math.max(total,left);onTick(left)},get left(){return left},get total(){return total},get run(){return run},stop(){run=false;cancelAnimationFrame(id)}};
+}
+
+/* 安靜挑戰：可選破蛋或放煙火 */
+function toolQuiet(el){
+ const KEY='bbx-quiet',HOLD=3000;
+ let Q={end:'egg',sec:180,back:false,snd:true,lim:35};
+ try{Q=Object.assign(Q,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+ const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(Q))}catch(e){}};
+ const EGG='M0-78C42-78 62-14 62 20A62 58 0 0 1-62 20C-62-14-42-78 0-78Z',ZIG='M-64 4L-42-10L-22 10L0-10L22 10L42-10L64 4';
+ const HUE=['#ff5a5f','#ffd23f','#4dd0ff','#8bea6b','#ff8ad8'];
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const eggScene=()=>`<svg viewBox="0 0 800 400" role="img" aria-label="母雞在鳥巢旁邊睡覺，旁邊有一顆蛋">
+  <defs><clipPath id="qtop"><path d="${ZIG}V-120H-64Z"/></clipPath><clipPath id="qbot"><path d="${ZIG}V120H-64Z"/></clipPath></defs>
+  <rect width="800" height="400" fill="#ffe3a8"/><circle cx="690" cy="80" r="38" fill="#fff6d6"/><path d="M0 300Q200 250 420 292T800 280V400H0Z" fill="#a9cf72"/><path d="M0 345Q300 310 800 350V400H0Z" fill="#8dbb58"/>
+  <g transform="translate(255 262)"><g class="q-hen"><path d="M92-28q52-40 44 14q-6 34-50 40z" fill="#a8532a"/><ellipse cx="12" cy="20" rx="104" ry="72" fill="#c96a35"/><path d="M0 0q62-20 74 30q-46 34-84 2z" fill="#a8532a"/>
+   <path d="M-96-72q-8-26 12-22q4-20 20-8q18-8 14 18z" fill="#e23b2e"/><circle cx="-68" cy="-34" r="46" fill="#dc7f47"/><path d="M-110-34l-24 12l24 10z" fill="#f7b32b"/><ellipse cx="-104" cy="2" rx="8" ry="13" fill="#e23b2e"/>
+   <g class="q-shut"><path d="M-96-38q9 9 18 0" stroke="#3a1c0c" stroke-width="5" fill="none" stroke-linecap="round"/></g><g class="q-open"><circle cx="-87" cy="-40" r="10" fill="#fff"/><circle cx="-89" cy="-40" r="5.5" fill="#2a1408"/></g></g>
+   <g class="q-zz" fill="#7a4a20" font-weight="900"><text x="-128" y="-92" font-size="30">z</text><text x="-154" y="-124" font-size="40">z</text></g></g>
+  <g transform="translate(540 252)"><path d="M-120 60Q0 30 120 60L96 116Q0 140-96 116Z" fill="#8a5a2b"/>
+   <g class="q-egg"><g class="q-baby"><svg x="-60" y="-92" width="120" height="120" viewBox="0 0 64 64" id="qbaby"></svg></g>
+    <g class="q-half"><g clip-path="url(#qbot)"><path d="${EGG}" fill="#fffaf0" stroke="#d8c3a0" stroke-width="4"/><circle cx="-28" cy="40" r="9" fill="#ffb9a3"/><circle cx="26" cy="32" r="12" fill="#9fd8e6"/></g></g>
+    <g class="q-lid"><g clip-path="url(#qtop)"><path d="${EGG}" fill="#fffaf0" stroke="#d8c3a0" stroke-width="4"/><circle cx="-10" cy="-42" r="10" fill="#ffd76a"/><circle cx="26" cy="-18" r="7" fill="#ffb9a3"/></g></g>
+    <path class="q-crack" d="${ZIG}" pathLength="100" fill="none" stroke="#6b4a2a" stroke-width="4.5" stroke-linejoin="round" clip-path="url(#qegg)"/><clipPath id="qegg"><path d="${EGG}"/></clipPath></g>
+   <path d="M-124 62Q0 104 124 62L98 118Q0 142-98 118Z" fill="#a87438"/><path d="M-108 78l60 24M-60 82l80 34M20 92l70 12M-90 104l70 12M50 112l56-32" stroke="#6f4620" stroke-width="5" stroke-linecap="round"/></g></svg>`;
+ const fireScene=()=>`<svg viewBox="0 0 800 400" role="img" aria-label="夜空下有五支煙火，會一支一支亮起來"><rect width="800" height="400" fill="#101a44"/>
+  ${[[60,50],[150,120],[240,40],[350,90],[470,36],[560,110],[660,60],[745,130],[90,190],[710,210]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3+1.6}" fill="#fff" opacity=".8"/>`).join('')}
+  <path d="M0 330h60v-60h54v30h50v-74h46v104h70v-46h60v46h90v-80h50v80h70v-54h64v24h52v-70h50v100h84v70H0Z" fill="#1d2a63"/><path d="M0 352H800V400H0Z" fill="#0b1230"/>
+  ${HUE.map((c,i)=>`<g transform="translate(${160+i*120} 350)"><g class="q-rk" data-r="${i}" style="--c:${c}"><circle class="q-glow" cy="-46" r="62"/><path d="M0-10V6" stroke="#8a93b8" stroke-width="5"/><path d="M-18-18l-14 20h64l-14-20z" class="q-lit"/><rect x="-18" y="-86" width="36" height="74" rx="4" class="q-lit"/><path d="M-22-84L0-122L22-84Z" class="q-tip"/><path d="M-18-62h36M-18-38h36" stroke="#fff" stroke-width="6" opacity=".75"/></g></g>`).join('')}</svg>`;
+ el.innerHTML=`<div class="stage q"><div class="q-pick" role="group" aria-label="安靜成功後要看什麼">
+   <button data-end="egg"><svg viewBox="-70 -84 140 168" aria-hidden="true"><path d="${EGG}" fill="#fffaf0" stroke="#d8b98a" stroke-width="5"/><path d="${ZIG}" transform="scale(.93)" fill="none" stroke="#6b4a2a" stroke-width="7"/></svg><b>破蛋</b></button>
+   <button data-end="fire"><svg viewBox="-70 -70 140 140" aria-hidden="true">${Array.from({length:10},(_,i)=>`<g transform="rotate(${i*36})"><path d="M0-18V-46" stroke="${HUE[i%5]}" stroke-width="9" stroke-linecap="round"/><circle cy="-61" r="6" fill="${HUE[i%5]}"/></g>`).join('')}</svg><b>放煙火</b></button></div>
+  <div class="q-scene" id="qs"><div id="qart"></div><canvas id="qcv" aria-hidden="true"></canvas></div>
+  <div class="q-line"><div class="q-bar" id="qbar" role="progressbar" aria-label="安靜進度" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="q-time" id="qt"></span></div>
+  <div class="status" id="qst" aria-live="polite"></div>
+  <div class="q-main"><button class="big pri" id="qgo">開始</button><button class="big q-mic" id="qmic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>開啟收音</span></button></div>
+  <div class="q-ear" id="qear" hidden><div class="q-meter" id="qm" aria-hidden="true"><i></i><b></b></div><label>超過這條線就算有聲音<input type="range" id="qlim" min="5" max="90" value="${Q.lim}"></label></div>
+  <p class="note" id="qms">按「開啟收音」，教室有聲音時會自動停下來。聲音只用來量大小，不會錄音或傳出去。</p>
+  <div class="row"><button id="qno">有聲音！（手動）</button><button id="qrs">重來</button><button id="qtry">試看結尾</button></div>
+  <div class="row presets">${[[30,'30 秒'],[60,'1 分'],[120,'2 分'],[180,'3 分'],[300,'5 分'],[600,'10 分']].map(([s,t])=>`<button data-sec="${s}">${t}</button>`).join('')}</div>
+  <div class="row"><label class="chk"><input type="checkbox" id="qback" ${Q.back?'checked':''}> 有聲音就倒退 10 秒</label><label class="chk"><input type="checkbox" id="qsnd" ${Q.snd?'checked':''}> 播放音效</label></div></div>`;
+ const sc=$('#qs',el),art=$('#qart',el),cv=$('#qcv',el),g2=cv.getContext('2d'),bar=$('#qbar',el),qt=$('#qt',el),st=$('#qst',el),go=$('#qgo',el);
+ let on=false,over=false,wakeT=0,raf=0,seq=0;const tm=[];
+ const snd=(...a)=>{if(Q.snd)beep(...a)};
+ const ready=()=>Q.end==='egg'?'安靜到最後，蛋就會孵出來！':'安靜到最後，煙火就會飛上天！';
+ const going=()=>Q.end==='egg'?'噓…母雞在睡覺，蛋快孵出來了':'噓…煙火正在一支一支準備好';
+ function paint(p){
+  p=Math.max(0,Math.min(1,p));$('i',bar).style.width=p*100+'%';bar.setAttribute('aria-valuenow',Math.round(p*100));
+  if(Q.end==='egg'){const k=$('.q-crack',el);if(k){k.style.strokeDasharray=`${Math.max(0,(p-.3)/.7)*100} 200`;k.style.opacity=p>.3?1:0}sc.classList.toggle('near',on&&p>.8)}
+  else el.querySelectorAll('.q-rk').forEach((r,i)=>r.classList.toggle('on',p>=(i+1)/5-.001));
+ }
+ const c=countdown(Q.sec,l=>{qt.textContent=fmt(l);paint(1-l/c.total)},()=>finish());
+ function stopShow(){seq++;cancelAnimationFrame(raf);tm.splice(0).forEach(clearTimeout);g2.clearRect(0,0,cv.width,cv.height)}
+ function reset(){stopShow();clearTimeout(wakeT);on=over=false;sc.classList.remove('done','wake','near');art.innerHTML=Q.end==='egg'?eggScene():fireScene();c.set(Q.sec);go.textContent='開始';st.textContent=ready();
+  el.querySelectorAll('[data-end]').forEach(b=>{const k=b.dataset.end===Q.end;b.classList.toggle('on',k);b.setAttribute('aria-pressed',k)});el.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',+b.dataset.sec===Q.sec))}
+ function finish(){
+  on=false;over=true;clearTimeout(wakeT);sc.classList.remove('wake','near');sc.classList.add('done');go.textContent='再玩一次';paint(1);
+  if(Q.end==='egg'){const k=AK[Math.floor(Math.random()*AK.length)];$('#qbaby',el).innerHTML=AN[k][2];st.textContent=`破蛋了！孵出「${AN[k][0]}」，全班好安靜！`;if(Q.snd)chime()}
+  else{sc.scrollIntoView({block:'nearest'});st.textContent='放煙火囉！全班好安靜！';fireworks()}
+ }
+ function fireworks(){
+  const id=++seq,W=cv.width=sc.clientWidth*2,H=cv.height=sc.clientHeight*2,P=[],R=[],t0=performance.now();
+  const burst=(x,y,h)=>{for(let i=0;i<64;i++){const a=i/64*6.283,v=H*(.0045+.0035*(i%2))*(.9+Math.random()*.2);P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,h})}};
+  const spots=[[.5,.3],[.22,.36],[.78,.28],[.36,.2],[.64,.4],[.16,.22],[.86,.42],[.5,.22],[.3,.38],[.7,.2]];
+  if(calm){spots.slice(0,5).forEach(([x,y],i)=>{g2.strokeStyle=HUE[i];g2.lineWidth=H*.012;g2.lineCap='round';for(let a=0;a<12;a++){const q=a*Math.PI/6;g2.beginPath();g2.moveTo(W*x+Math.cos(q)*H*.05,H*y+Math.sin(q)*H*.05);g2.lineTo(W*x+Math.cos(q)*H*.14,H*y+Math.sin(q)*H*.14);g2.stroke()}});if(Q.snd)chime();return}
+  spots.forEach(([x,y],i)=>tm.push(setTimeout(()=>{R.push({x:W*(.2+.15*(i%5)),y:H*.68,tx:W*x,ty:H*y,p:0,h:HUE[i%5]});snd(500+i*40,.25,'sine',.06)},i*650)));
+  let last=t0;
+  const loop=t=>{if(id!==seq)return;const k=Math.min(3,(t-last)/16.7);last=t;g2.clearRect(0,0,W,H);
+   for(let i=R.length-1;i>=0;i--){const r=R[i];r.p+=.024*k;const e=1-(1-r.p)**2,x=r.x+(r.tx-r.x)*e,y=r.y+(r.ty-r.y)*e;g2.fillStyle='#fff';g2.beginPath();g2.arc(x,y,H*.009,0,7);g2.fill();if(r.p>=1){burst(r.tx,r.ty,r.h);R.splice(i,1);snd(150,.3,'triangle',.2);snd(1100,.35,'sine',.05)}}
+   for(let i=P.length-1;i>=0;i--){const q=P[i];q.x+=q.vx*k;q.y+=q.vy*k;q.vx*=.975**k;q.vy=q.vy*.975**k+H*.00005*k;q.l-=.0105*k;if(q.l<=0){P.splice(i,1);continue}g2.globalAlpha=Math.min(1,q.l*1.6);g2.fillStyle=q.h;g2.beginPath();g2.arc(q.x,q.y,H*.0085,0,7);g2.fill()}
+   g2.globalAlpha=1;if(t-t0<9500||P.length)raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+ }
+ function noise(){
+  if(!on)return;clearTimeout(wakeT);const first=!sc.classList.contains('wake');c.pause();
+  if(first){sc.classList.add('wake');snd(330,.2,'triangle',.15);if(Q.back)c.add(Math.min(10,c.total-c.left))}
+  if(first)st.textContent=(Q.end==='egg'?'母雞被吵醒了！':'煙火停下來等我們！')+'安靜 3 秒就繼續';
+  wakeT=setTimeout(()=>{sc.classList.remove('wake');if(on){c.start();st.textContent=going()}},HOLD);
+ }
+ let stream=null,ac=null,mr=0,dead=false,asking=false,lock=null;
+ const limit=()=>$('#qm',el).style.setProperty('--lim',Q.lim+'%');limit();
+ const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen');if(dead)lock.release()}catch(e){}};
+ const micUI=(m,t)=>{const b=$('#qmic',el);if(!b)return;b.classList.toggle('on',m);b.setAttribute('aria-pressed',m);$('span',b).textContent=m?'收音中':'開啟收音';$('#qear',el).hidden=!m;$('#qms',el).textContent=t};
+ function stopMic(){cancelAnimationFrame(mr);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(ac)ac.close().catch(()=>{});ac=null}
+ async function mic(){
+  if(asking)return;
+  if(stream){stopMic();micUI(false,'收音已關閉。');return}
+  asking=true;
+  try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+   const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+   if(dead){s.getTracks().forEach(t=>t.stop());stopMic();return}
+   stream=s;ac.resume().catch(()=>{});const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(s).connect(an);const buf=new Float32Array(1024),m=$('#qm',el);let sm=0,since=0,txt='';
+   s.getAudioTracks()[0].onended=()=>{if(stream===s){stopMic();micUI(false,'收音中斷了，請再按一次「開啟收音」。')}};
+   micUI(true,'很安靜');
+   const loop=t=>{an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
+    const db=20*Math.log10(Math.sqrt(q/1024)+1e-6),v=Math.max(0,Math.min(100,(db+65)*1.8));sm+=(v-sm)*.2;m.style.setProperty('--v',sm+'%');
+    const loud=sm>Q.lim;m.classList.toggle('loud',loud);if(!loud)since=0;else if(!since)since=t;
+    const x=loud?'聽到聲音了':'很安靜';if(x!==txt)$('#qms',el).textContent=txt=x;
+    if(since&&t-since>200)noise();mr=requestAnimationFrame(loop)};mr=requestAnimationFrame(loop);
+  }catch(e){stopMic();micUI(false,e&&e.name==='NotFoundError'?'這台裝置找不到麥克風。可以改按「有聲音！」。':'還不能用麥克風。請允許麥克風權限；如果是從 LINE 或臉書裡點開的，請改用 Chrome 或 Safari 打開。也可以先按「有聲音！」。')}
+  finally{asking=false}
+ }
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.end){Q.end=b.dataset.end;keep();reset()}
+  if(b.dataset.sec){Q.sec=+b.dataset.sec;keep();reset()}
+  if(b.id==='qgo'){
+   if(over)reset();
+   if(on){on=false;clearTimeout(wakeT);sc.classList.remove('wake','near');c.pause();go.textContent='繼續';st.textContent='暫停中'}
+   else{on=true;awake();c.start();go.textContent='暫停';st.textContent=going()}}
+  if(b.id==='qno')noise();if(b.id==='qrs')reset();if(b.id==='qmic')mic();
+  if(b.id==='qtry'){reset();c.pause();tm.push(setTimeout(finish,60))}};
+ el.onchange=e=>{const t=e.target;if(t.id==='qback')Q.back=t.checked;if(t.id==='qsnd')Q.snd=t.checked;keep()};
+ el.oninput=e=>{if(e.target.id==='qlim'){Q.lim=+e.target.value;limit();keep()}};
+ const key=e=>{if(e.key===' '&&on&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();noise()}};document.addEventListener('keydown',key);
+ reset();
+ return()=>{dead=true;if(lock)lock.release().catch(()=>{});c.stop();stopShow();clearTimeout(wakeT);stopMic();document.removeEventListener('keydown',key);el.onclick=el.onchange=el.oninput=null};
+}
+
+
+toolQuiet($('#mbody'));
+const full=$('#full');
+if(!document.documentElement.requestFullscreen)full.hidden=true;
+full.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'離開全螢幕':'全螢幕'});
+}
+</script>
+</body>
+</html>
