@@ -387,7 +387,7 @@ function home(){
  $('levels').classList.toggle('one',!!S.lvLock);$('preview').textContent=S.set.join('');$('setTitle').textContent=S.locked?'老師派給你的字':'這次練習的字';$('toLib').hidden=!!S.locked;
  const p=Object.keys(S.pals[S.who]||{}).length,R=rank(p);$('rank').textContent=(S.who?S.who+'，':'')+R[1];$('rankn').textContent=p<8?`已經有 ${p} 個森林朋友，還有 ${8-p} 個等你`:'8 個森林朋友全部到齊！';$('heroW').innerHTML=mage(R[2]);$('heroF').innerHTML=beast(p?+Object.keys(S.pals[S.who]).at(-1):0,!!p)}
 $('addnm').onclick=()=>{const n=$('nm').value.trim();if(!n)return;if(!S.names.includes(n))S.names.push(n);S.who=n;$('nm').value='';applyCloud();home()};
-$('nm').onkeydown=e=>e.key==='Enter'&&$('addnm').click();
+$('nm').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('addnm').click()};
 $('toLib').onclick=()=>show('lib');$('toBook').onclick=()=>show('book');$('toTeacher').onclick=()=>show('teacher');
 document.querySelectorAll('.home').forEach(b=>b.onclick=()=>show('home'));
 /* 遊戲 */
@@ -504,7 +504,7 @@ $('copyLink').hidden=/claude/.test(location.hostname);
 $('copyLink').onclick=async()=>{const u=location.origin+location.pathname+'?w='+encodeURIComponent(S.set.join(''));try{await navigator.clipboard.writeText(u);$('pmsg').textContent='已複製。學生打開連結，就會練這些字。'}catch(e){$('pmsg').textContent=u}};
 /* 老師 */
 $('unlock').onclick=()=>{if($('pin').value.trim()!=='0000'){$('lmsg').textContent='密碼不對，請再試一次。';return}$('lock').hidden=true;$('desk').hidden=false;try{$('ckey').value=JSON.parse(localStorage.getItem('sped.readKey')||'""')}catch(e){}drawAsg();fillAsg();pull();$('mode').value=S.mode;$('trav').value=S.trip;$('art').value=S.art;$('battle').value=S.battle;$('fx').value=S.fx;$('pc').replaceChildren(...S.set.map(c=>mk('option',{textContent:c,value:c})));$('who').replaceChildren(...S.names.map(n=>mk('option',{textContent:n,value:n})));$('who').value=S.who;recs()};
-$('pin').onkeydown=e=>e.key==='Enter'&&$('unlock').click();
+$('pin').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('unlock').click()};
 $('art').onchange=()=>{S.art=$('art').value;save();skin()};$('trav').onchange=()=>{S.trip=$('trav').value;save()};$('battle').onchange=()=>{S.battle=$('battle').value;save()};$('fx').onchange=()=>{S.fx=$('fx').value;save()};
 $('mode').onchange=()=>{S.mode=$('mode').value;save()};
 $('pf').onchange=async()=>{const f=$('pf').files[0],c=$('pc').value;if(!f||!c)return;try{const b=await createImageBitmap(f),s=Math.min(b.width,b.height),v=mk('canvas',{width:360,height:360});v.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,360,360);S.pics[c]=v.toDataURL('image/jpeg',.75);save();$('pfm').textContent=saveOk?`「${c}」的照片放好了。`:'這台裝置空間不夠，照片只會留到關閉網頁。'}catch(e){$('pfm').textContent='這張照片打不開，請換 JPG 或 PNG。'}$('pf').value=''};
