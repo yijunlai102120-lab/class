@@ -10,6 +10,7 @@ var SHEET_NAME = "紀錄";
 var HEADERS = ["時間", "學生", "學生代碼", "遊戲", "檔名", "類型", "題目", "正確答案", "學生作答", "結果", "錯誤類型", "備註", "程度", "場次", "事件ID"];
 var WORD_SHEET = "生字";
 var WORD_HEADERS = ["學生", "生字", "程度", "提示方式", "更新時間"];
+var TOWN_SHEET = "小鎮設定";
 var KIND_NAMES = { start: "開始", leave: "離開", item: "作答", error: "選錯", response: "回應", summary: "完成" };
 
 function sheet_() {
@@ -37,6 +38,7 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents || "{}");
     if (data.action === "saveWords") return json_(saveWords_(data));
+    if (data.action === "saveTown") return json_(saveTown_(data));
     var events = (data.events || []).slice(0, 300);
     var cache = CacheService.getScriptCache();
     var ids = events.map(function (ev) { return "id_" + cut_(ev.id).slice(0, 200); });
@@ -67,6 +69,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   // 學生端讀生字不用金鑰；存生字、讀紀錄才要
   if (p.action === "words") return json_({ ok: true, words: readWords_() });
+  if (p.action === "town") return json_(readTown_(p.v));
   if (p.action === "check") return json_({ ok: keyOk_(p.key) });
   if (!keyOk_(p.key)) return json_({ ok: false, error: "金鑰不正確" });
   var sh = sheet_();
@@ -112,6 +115,49 @@ function saveWords_(d) {
   var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy/MM/dd HH:mm");
   sh.getRange(row || last + 1, 1, 1, 5).setNumberFormat("@").setValues([[name, safe_(d.set).slice(0, 200), safe_(d.level), safe_(d.mode), now]]);
   return { ok: true, words: readWords_() };
+}
+
+/* ---------- 天燈小鎮：題目與關卡同步 ----------
+ * 「小鎮設定」工作表由遊戲的老師後台寫入，請不要手動修改。
+ * 第 2 列是版本和長度，第 4 列起是內容（一格最多放 5 萬字，所以切成小段）。
+ */
+var TOWN_CHUNK = 45000, TOWN_MAX = 4000000;
+
+function readTown_(have) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000); // 避免讀到寫一半的內容
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TOWN_SHEET);
+    if (!sh || sh.getLastRow() < 4) return { ok: true, town: true, v: "", text: "" };
+    var meta = sh.getRange(2, 1, 1, 2).getDisplayValues()[0];
+    if (have && have === meta[0]) return { ok: true, town: true, v: meta[0], same: true };
+    var text = sh.getRange(4, 1, sh.getLastRow() - 3, 1).getValues().map(function (r) { return String(r[0]).slice(1); }).join("");
+    if (text.length !== Number(meta[1])) return { ok: false, town: true, error: "小鎮設定不完整，請老師重新發布" };
+    return { ok: true, town: true, v: meta[0], text: text };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function saveTown_(d) {
+  if (!keyOk_(d.key)) return { ok: false, error: "金鑰不正確" };
+  // 表情符號改成跳脫字元，切段時才不會被切成兩半
+  var text = String(d.text || "").replace(/[\uD800-\uDFFF]/g, function (c) { return "\\u" + c.charCodeAt(0).toString(16); });
+  if (text.length > TOWN_MAX) return { ok: false, error: "內容太大，請減少題目裡的照片" };
+  try { if (!Array.isArray(JSON.parse(text).qs)) throw 0; } catch (err) { return { ok: false, error: "內容格式不正確" }; }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(TOWN_SHEET) || ss.insertSheet(TOWN_SHEET);
+  var now = sh.getLastRow() > 1 ? sh.getRange(2, 1).getDisplayValue() : "";
+  if (now && now !== String(d.base || "") && !d.force) return { ok: false, clash: true, error: "已經有更新的版本" };
+  var rows = [];
+  for (var i = 0; i < text.length; i += TOWN_CHUNK) rows.push(["~" + text.slice(i, i + TOWN_CHUNK)]);
+  var v = "v" + Date.now();
+  if (sh.getMaxRows() < rows.length + 3) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 3 - sh.getMaxRows());
+  sh.clearContents();
+  sh.getRange(1, 1, 1, 3).setValues([["版本", "長度", "由天燈小鎮的老師後台寫入，請不要手動修改"]]).setFontWeight("bold").setBackground("#FFDAD6");
+  sh.getRange(4, 1, rows.length, 1).setNumberFormat("@").setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP).setValues(rows);
+  sh.getRange(2, 1, 1, 2).setNumberFormat("@").setValues([[v, String(text.length)]]);
+  return { ok: true, v: v };
 }
 
 // 開頭是 = + - @ 的文字會被當成公式，先去掉
